@@ -6,14 +6,16 @@ config_version=5
 
 [application]
 
-config/name="Dino Runner 3D V20.10"
+config/name="Dino Runner 3D V20.11"
 run/max_fps=60
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://icon_v20_6.png"
 boot_splash/bg_color=Color(0.03, 0.04, 0.07, 1)
-boot_splash/image="res://assets/ui/logo_v20_6.png"
-boot_splash/fullsize=false
+boot_splash/image="res://assets/ui/portada_inicio.png"
+boot_splash/stretch_mode=4
+boot_splash/minimum_display_time=900
+config/quit_on_go_back=false
 
 [autoload]
 
@@ -25,6 +27,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
 ; FIX: 60 FPS estándar arcade + VSync para fluidez
 window/vsync/vsync_mode=1
 
@@ -75,7 +78,14 @@ fire={
 "events": [Object(InputEventKey,"physical_keycode":32)]
 }
 
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
+
 [rendering]
+
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
