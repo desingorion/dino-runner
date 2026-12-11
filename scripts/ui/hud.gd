@@ -19,6 +19,7 @@ extends UIScreen
 @onready var _size_bar: ProgressBar = %SizeBar
 @onready var _bills_label: Label = %BillsLabel
 @onready var _sound_button: Button = %SoundButton
+@onready var _pause_button: Button = %PauseButton
 @onready var _status_label: Label = %StatusLabel
 @onready var _banner: Label = %WorldBanner
 @onready var _notice: Label = %Notice
@@ -26,6 +27,7 @@ extends UIScreen
 var _banner_tween: Tween
 var _immunity_tween: Tween
 var _last_size := 1.0
+var _touch := DisplayServer.is_touchscreen_available()
 
 
 func _ready() -> void:
@@ -47,6 +49,9 @@ func _ready() -> void:
 	GameManager.countdown_tick.connect(func(n: int) -> void: _show_banner(str(n) if n > 0 else "¡YA!"))
 	GameManager.pickup_collected.connect(func(_type: int) -> void: _refresh_bills())
 	_sound_button.pressed.connect(GameManager.toggle_audio)
+	_pause_button.pressed.connect(GameManager.pause)
+	get_viewport().size_changed.connect(_fit_safe_area)
+	_fit_safe_area()
 	GameManager.audio_changed.connect(_refresh_sound_button)
 	_on_world_changed(GameManager.world)
 	_refresh_best()
@@ -65,7 +70,8 @@ func _process(_delta: float) -> void:
 			_immunity_panel.modulate.a = 1.0
 	if gm.is_flying:
 		_flight_bar.value = gm.flight_left / maxf(gm.flight_total, 0.001)
-		_flight_label.text = "FLECHAS · ESPACIO: FUEGO" if GameConfig.is_flight_world(gm.world) else "%d s · ESPACIO: FUEGO" % ceili(gm.flight_left)
+		var fire_hint := "FUEGO" if _touch else "ESPACIO: FUEGO"
+		_flight_label.text = ("VUELO LIBRE · " if _touch else "FLECHAS · ") + fire_hint if GameConfig.is_flight_world(gm.world) else "%d s · %s" % [ceili(gm.flight_left), fire_hint]
 		if GameConfig.is_flight_world(gm.world):
 			_flight_bar.value = 1.0
 	var growing := gm.size_target > _last_size + 0.001
@@ -82,6 +88,15 @@ func _process(_delta: float) -> void:
 		_world_timer.text = "SIGUIENTE MUNDO EN %d s" % ceili(left)
 		_world_bar.value = 1.0 - left / GameConfig.SECONDS_PER_WORLD
 	_status_label.text = _status_text()
+
+
+## El HUD entero se encoge para no quedar bajo el notch o las esquinas redondeadas.
+func _fit_safe_area() -> void:
+	var m := SafeArea.margins()
+	offset_left = m.position.x
+	offset_top = m.position.y
+	offset_right = -m.size.x
+	offset_bottom = -m.size.y
 
 
 func _status_text() -> String:
