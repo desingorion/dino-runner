@@ -1,3 +1,7 @@
+# V20.11 — Edición Android (móvil)
+
+Versión móvil sobre la arquitectura de V20.10, sin quitar mecánicas ni gráficos. Controles táctiles multitáctiles que pulsan las mismas acciones del teclado (el teclado de PC sigue igual), botón de pausa redondo arriba a la derecha, panel JUEGO EN PAUSA con CONTINUAR / REINICIAR PARTIDA / VOLVER AL MENÚ PRINCIPAL / SONIDO, Game Over en dos columnas con récord personal, VOLVER A JUGAR y MENÚ PRINCIPAL. La pausa también congela la cuenta atrás. Al cambiar de app, recibir una llamada o bloquear la pantalla la partida queda en pausa; el botón Atrás de Android pausa, continúa o vuelve al menú en vez de cerrar el juego. Zonas seguras (notch) en HUD, menú y controles. Portada de arranque generada con el propio juego y créditos de CineMusicMéxico al abrir y desde el menú, como en Maratón de Trivias Mágicas y Conquista Galáctica. Preset de exportación Android (APK universal arm64-v8a + armeabi-v7a, horizontal, sin permisos). Nueva prueba `tests/test_mobile.tscn` (35 verificaciones).
+
 # V20.10 — Dino clásico y registro renovado
 
 Se recupera el modelo clásico de V20.6, se elimina la pieza abdominal añadida en V20.7 y se conservan las animaciones, colisiones, vuelo, poderes y fuego de V20.9. La cara recibe detalles ligeros de boca, fosas nasales y reflejos de ojos. El brillo nocturno mantiene la intensidad y el color de V20.9.

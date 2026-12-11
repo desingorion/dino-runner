@@ -1,3 +1,11 @@
+# V20.11 (Android)
+
+```text
+godot --headless --path . --fixed-fps 60 res://tests/test_mobile.tscn
+godot --path . --resolution 2400x1080 res://tests/capture_mobile.tscn -- out=work/cap world=1
+godot --path . --resolution 1920x1080 res://tests/render_portada.tscn -- world=1 t=6
+```
+
 # V20.8
 
 Geometría: `godot --headless --path . res://tests/test_cdmx.tscn`

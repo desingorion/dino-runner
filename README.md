@@ -1,4 +1,33 @@
-# Dino Runner 3D V20.10 — Dino clásico y registro renovado
+# Dino Runner 3D V20.11 — Edición Android
+
+V20.11 lleva Dino Runner a teléfonos Android sin cambiar el juego: mismos 20 mundos, dino, poderes, vuelo y combate. Se añaden controles táctiles, botón y menú de pausa, Game Over rediseñado, portada de arranque, créditos de CineMusicMéxico y exportación a APK. En PC todo sigue funcionando con teclado.
+
+## Android
+
+**Instalar:** copia `build/android/DinoRunner-20.11-debug.apk` al teléfono y ábrelo (activa "instalar apps de origen desconocido"), o con el teléfono conectado:
+
+```text
+adb install -r build/android/DinoRunner-20.11-debug.apk
+```
+
+**Compilar el APK** (Godot 4.7.2 con las plantillas de exportación instaladas y, en Editor > Configuración del editor > Exportar > Android, las rutas del Android SDK y del JDK 17):
+
+```text
+godot --headless --path . --export-debug "Android" build/android/DinoRunner-20.11-debug.apk
+```
+
+El preset "Android" genera un APK universal (arm64-v8a + armeabi-v7a), paquete `com.desingorion.dinorunner`, nombre "Dino Runner", versión 20.11 (código 2011), orientación horizontal con giro por sensor, pantalla completa inmersiva y sin permisos.
+
+**Versión de tienda (APK release y AAB):** hace falta lo que no está en el repositorio:
+
+1. Un keystore de publicación propio (`.jks`/`.keystore`), su alias y contraseñas. Se configuran en el preset Android (Firma de publicación) o con las variables `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` y `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. Después: `godot --headless --path . --export-release "Android" build/android/DinoRunner-20.11.apk`.
+2. Para el AAB de Google Play: en el editor, Proyecto > Instalar plantilla de compilación de Android (crea la carpeta `android/`, ignorada por git), activar *Gradle Build* y *Export Format = AAB* en el preset, y exportar en release con el keystore anterior.
+
+**Controles táctiles:** flechas abajo a la izquierda (frenar / acelerar, y mover en vuelo); en tierra un botón grande SALTAR; en vuelo SUBIR, BAJAR y FUEGO. Son multitáctiles: se puede acelerar y saltar a la vez. Solo aparecen en pantallas táctiles.
+
+**Pausa y ciclo de vida:** el botón II de arriba a la derecha (o Escape / P / el botón Atrás) congela la partida, incluida la cuenta atrás, y abre JUEGO EN PAUSA. Al cambiar de app, recibir una llamada, bloquear o minimizar, la partida queda en pausa y espera a que pulses CONTINUAR. Continuar conserva exactamente puntos, velocidad, posición y mundo; reiniciar y volver al menú recargan la escena, así que no quedan nodos ni temporizadores duplicados.
+
+## V20.10 — Dino clásico y registro renovado
 
 V20.10 recupera la silueta clásica del dinosaurio de V20.6 y conserva todas las funciones de V20.9. Se eliminó la pieza clara que parecía una panza, se restauraron las formas rectas editables y se añadieron retoques discretos de boca, nariz y brillo de ojos. El brillo nocturno conserva los valores de V20.9.
 
@@ -37,6 +66,8 @@ Se conservan los monumentos detallados de V20.8 y el recorrido con paralaje de V
 Son maquetas estilizadas para el juego, no reproducciones a escala ni modelos de levantamiento arquitectónico. Toda la arquitectura está hecha con geometría 3D; no se añadieron fotografías ni texturas descargadas.
 
 ## Pruebas y rendimiento
+
+Edición Android: `godot --headless --path . --fixed-fps 60 res://tests/test_mobile.tscn` (35 verificaciones: créditos, pausa real y en cuenta atrás, continuar sin perder estado, ciclo de vida, botón Atrás, táctil y multitáctil, reinicio sin duplicados, Game Over, menú y botones dentro de pantalla). Capturas de la UI a cualquier resolución: `godot --path . --resolution 2400x1080 res://tests/capture_mobile.tscn -- out=work/cap world=4`. La portada de arranque se regenera con `res://tests/render_portada.tscn`.
 
 90 comprobaciones aprobadas: 15 del dino y el registro, 23 del fuego enemigo, 29 del juego y 23 de arquitectura y movimiento de CDMX. Incluyen el modelo editable, la ausencia de la panza añadida, campos sin superposición, disparos esquivables, pausa, silencio, protección y limpieza entre mundos.
 
