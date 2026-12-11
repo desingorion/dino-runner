@@ -52,8 +52,7 @@ static func make_emitter(color: Color, amount: int, lifetime: float, size: float
 ## Emisores de ráfaga reutilizables. Antes cada salto, aterrizaje o moneda creaba y
 ## destruía un CPUParticles3D; ahora se recicla uno libre (se congelan con la pausa).
 const MAX_BURSTS := 16
-static var _bursts: Array[CPUParticles3D] = []
-static var _next_burst := 0
+const BURST_POOL := "FxBurstPool"
 
 
 ## Ráfaga de partículas en una posición del mundo.
@@ -69,20 +68,26 @@ static func burst(from: Node, world_pos: Vector3, color: Color, amount := 10, sp
 
 
 ## Un emisor libre de la escena actual; si los 16 están ocupados se recicla el más antiguo.
+## El pool es un nodo hijo de la escena: se libera con ella al reiniciar (sin referencias
+## estáticas a nodos ya liberados, que en Android provocaban errores tras cada reinicio).
 static func _take_burst(scene: Node) -> CPUParticles3D:
-	# Al recargar la escena los emisores anteriores se liberaron con ella.
-	_bursts.assign(_bursts.filter(func(b: Object) -> bool: return is_instance_valid(b) and (b as Node).get_parent() == scene))
-	for b in _bursts:
-		if not b.emitting:
+	var pool := scene.get_node_or_null(BURST_POOL)
+	if pool == null:
+		pool = Node3D.new()
+		pool.name = BURST_POOL
+		scene.add_child(pool)
+	var count := pool.get_child_count()
+	for b in pool.get_children():
+		if not (b as CPUParticles3D).emitting:
 			return b
-	if _bursts.size() >= MAX_BURSTS:
-		_next_burst = (_next_burst + 1) % _bursts.size()
-		return _bursts[_next_burst]
+	if count >= MAX_BURSTS:
+		var oldest := pool.get_child(0) as CPUParticles3D
+		pool.move_child(oldest, -1)
+		return oldest
 	var p := make_emitter(Color.WHITE, 1, 0.5, 0.1, 1.0, Vector3.UP, 0.0, Vector3.ZERO)
 	p.one_shot = true
 	p.explosiveness = 1.0
-	scene.add_child(p)
-	_bursts.append(p)
+	pool.add_child(p)
 	return p
 
 
