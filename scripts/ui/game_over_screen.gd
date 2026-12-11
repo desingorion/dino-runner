@@ -18,14 +18,14 @@ const BUTTON_DELAY := 0.6
 func _ready() -> void:
 	super()
 	_restart_button.pressed.connect(GameManager.restart)
-	_quit_button.pressed.connect(GameManager.quit)
+	_quit_button.pressed.connect(GameManager.go_to_menu)
 
 
 func open() -> void:
 	_record_label.visible = GameManager.is_new_record
 	_stats_label.text = "Fichas: %d     Mundo: %d / %d" % [
 		GameManager.coins, GameManager.world, GameConfig.WORLD_COUNT]
-	_best_label.text = "Récord: %s  %d" % [GameManager.best_name(), GameManager.highscore]
+	_best_label.text = "Récord personal: %d   ·   Mejor: %s" % [_personal_best(), GameManager.best_name()]
 	_nick_label.text = GameManager.nickname
 	if GameManager.last_rank > 0:
 		_rank_label.text = "PUESTO #%d DE %d  (guardado)" % [GameManager.last_rank, GameManager.MAX_SCORES]
@@ -40,6 +40,15 @@ func open() -> void:
 	_restart_button.disabled = false
 	_quit_button.disabled = false
 	_restart_button.grab_focus()
+
+
+## Mejor puntaje guardado con el nombre actual (incluye la partida recién terminada).
+func _personal_best() -> int:
+	var best := 0
+	for entry in GameManager.scores:
+		if String(entry["name"]) == GameManager.nickname:
+			best = maxi(best, int(entry["score"]))
+	return maxi(best, GameManager.score)
 
 
 func _count_up(target: int) -> void:
@@ -60,5 +69,5 @@ func _ranking_text() -> String:
 
 func _format_record(index: int) -> String:
 	var entry: Dictionary = GameManager.scores[index]
-	var marker := "▶" if GameManager.last_rank == index + 1 else " "
-	return "%s%2d. %-12s %7d" % [marker, index + 1, String(entry["name"]).left(12), int(entry["score"])]
+	var mine := "   ← TÚ" if GameManager.last_rank == index + 1 else ""
+	return "%d.  %s   %d%s" % [index + 1, String(entry["name"]).left(12), int(entry["score"]), mine]
