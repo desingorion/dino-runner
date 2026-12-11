@@ -89,6 +89,11 @@ var credits_shown := false   # los créditos de inicio solo salen una vez por se
 ## La fija la UI: Atrás en el menú primero cierra la capa abierta (créditos); devuelve true si la cerró.
 var menu_back_handler := Callable()
 
+## Índice de nodos únicos de la partida: los registran ellos mismos al entrar en escena
+## y se borran al salir, así nadie recorre el árbol cada frame para encontrarlos.
+var player: Player
+var world_generator: Node
+
 ## Acciones de juego que se sueltan al pausar para que nada siga "pulsado" tras el panel.
 const GAMEPLAY_ACTIONS: Array[StringName] = [&"jump", &"move_left", &"move_right", &"move_up", &"move_down", &"fire"]
 

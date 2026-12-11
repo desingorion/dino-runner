@@ -58,8 +58,8 @@ func _target_intensity() -> float:
 	var speed := GameManager.scroll_speed(movement_factor)
 	_speed_tension = clampf((speed - 8.0) / 17.0, 0.0, 1.0)
 	var intensity := 0.28 + _speed_tension * 0.68 + GameManager.night_amount() * 0.18
-	var generator := get_tree().get_first_node_in_group("world_generator")
-	var player := get_tree().get_first_node_in_group("player")
+	var generator := GameManager.world_generator
+	var player := GameManager.player
 	if generator != null and player != null and generator.hole_active:
 		var distance: float = float(generator.hole_x) - float(player.position.x)
 		if distance > -2.0 and distance < 24.0:

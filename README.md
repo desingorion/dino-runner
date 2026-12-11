@@ -67,7 +67,7 @@ Son maquetas estilizadas para el juego, no reproducciones a escala ni modelos de
 
 ## Pruebas y rendimiento
 
-Edición Android: `godot --headless --path . --fixed-fps 60 res://tests/test_mobile.tscn` (35 verificaciones: créditos, pausa real y en cuenta atrás, continuar sin perder estado, ciclo de vida, botón Atrás, táctil y multitáctil, reinicio sin duplicados, Game Over, menú y botones dentro de pantalla). Capturas de la UI a cualquier resolución: `godot --path . --resolution 2400x1080 res://tests/capture_mobile.tscn -- out=work/cap world=4`. La portada de arranque se regenera con `res://tests/render_portada.tscn`.
+Edición Android: `godot --headless --path . --fixed-fps 60 res://tests/test_mobile.tscn` (38 verificaciones, incluidos el pool de partículas y el índice de nodos: créditos, pausa real y en cuenta atrás, continuar sin perder estado, ciclo de vida, botón Atrás, táctil y multitáctil, reinicio sin duplicados, Game Over, menú y botones dentro de pantalla). Capturas de la UI a cualquier resolución: `godot --path . --resolution 2400x1080 res://tests/capture_mobile.tscn -- out=work/cap world=4`. La portada de arranque se regenera con `res://tests/render_portada.tscn`.
 
 90 comprobaciones aprobadas: 15 del dino y el registro, 23 del fuego enemigo, 29 del juego y 23 de arquitectura y movimiento de CDMX. Incluyen el modelo editable, la ausencia de la panza añadida, campos sin superposición, disparos esquivables, pausa, silencio, protección y limpieza entre mundos.
 

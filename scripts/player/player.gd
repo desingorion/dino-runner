@@ -84,6 +84,10 @@ var _dancing := false
 
 func _ready() -> void:
 	add_to_group("player")
+	GameManager.player = self
+	tree_exiting.connect(func() -> void:
+		if GameManager.player == self:
+			GameManager.player = null)
 	_visual.rotation_degrees.y = -90.0  # el modelo mira a -Z; la carrera va hacia +X
 	_feet_shape.shape = _feet_shape.shape.duplicate()
 	_hurt_shape.shape = _hurt_shape.shape.duplicate()
@@ -610,7 +614,7 @@ func _on_flight_changed(active: bool) -> void:
 		if GameConfig.is_flight_world(GameManager.world) and not _rescue.is_empty():
 			_rescue.clear()
 			GameManager.rescue_active = false
-			var generator := get_tree().get_first_node_in_group("world_generator")
+			var generator := GameManager.world_generator
 			if generator != null:
 				generator.end_rescue()
 		# Despegue (ActivarBillete tipo 5): el dino sale del suelo.
@@ -622,7 +626,7 @@ func _on_flight_changed(active: bool) -> void:
 
 ## ¿Terminar el vuelo ahora lo dejaría caer dentro de un agujero?
 func _flight_end_would_drop() -> bool:
-	var generator := get_tree().get_first_node_in_group("world_generator")
+	var generator := GameManager.world_generator
 	if generator == null or not generator.hole_active:
 		return false
 	var fall_time := sqrt(2.0 * maxf(position.y, 0.0) / GameConfig.GRAVITY)
@@ -634,7 +638,7 @@ func _flight_end_would_drop() -> bool:
 # --- Escalera topo (decisión V19) ---------------------------------------------------
 
 func _try_start_rescue() -> bool:
-	var generator := get_tree().get_first_node_in_group("world_generator")
+	var generator := GameManager.world_generator
 	if generator == null or not generator.hole_active or not _rescue.is_empty():
 		return false
 	var half: float = float(generator.hole_width) * 0.5
@@ -648,7 +652,7 @@ func _try_start_rescue() -> bool:
 
 
 func _rescue_physics(delta: float) -> void:
-	var generator := get_tree().get_first_node_in_group("world_generator")
+	var generator := GameManager.world_generator
 	var dir := float(_rescue["dir"])
 	var right := Input.is_action_pressed("move_right")
 	var left := Input.is_action_pressed("move_left")

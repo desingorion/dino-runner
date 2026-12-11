@@ -64,6 +64,10 @@ var _blend := 1.0
 
 func _ready() -> void:
 	add_to_group("world_generator")
+	GameManager.world_generator = self
+	tree_exiting.connect(func() -> void:
+		if GameManager.world_generator == self:
+			GameManager.world_generator = null)
 	process_physics_priority = 50  # después del jugador
 	_to_palette = GameConfig.world_data(1)
 	_from_palette = _to_palette

@@ -182,7 +182,7 @@ func _physics_process(delta: float) -> void:
 		if kind == Kind.BIRD:
 			position.y = _base_y + sin(_age * 2.4) * 0.42
 		elif kind == Kind.MISSILE and _age < 1.0:
-			var player := get_tree().get_first_node_in_group("player") as Player
+			var player := GameManager.player
 			if player != null:
 				position.y = move_toward(position.y, player.position.y + 0.5, delta * 0.7)
 	for wing in _wing_meshes:

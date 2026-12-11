@@ -1,7 +1,8 @@
 class_name Fx
 extends RefCounted
 ## Efectos de animación reutilizables (partículas y textos flotantes). Solo presentación:
-## ninguno toca física, puntos ni temporizadores, y todos se liberan solos.
+## ninguno toca física, puntos ni temporizadores. Mallas, materiales y emisores de ráfaga
+## se guardan en caché y se reutilizan.
 
 static var _mesh: SphereMesh
 static var _shrink: Curve
@@ -48,19 +49,56 @@ static func make_emitter(color: Color, amount: int, lifetime: float, size: float
 	return p
 
 
-## Ráfaga de partículas en una posición del mundo (se libera sola).
+## Emisores de ráfaga reutilizables. Antes cada salto, aterrizaje o moneda creaba y
+## destruía un CPUParticles3D; ahora se recicla uno libre (se congelan con la pausa).
+const MAX_BURSTS := 16
+static var _bursts: Array[CPUParticles3D] = []
+static var _next_burst := 0
+
+
+## Ráfaga de partículas en una posición del mundo.
 static func burst(from: Node, world_pos: Vector3, color: Color, amount := 10, speed := 4.0,
 		lifetime := 0.5, size := 0.14, gravity := -8.0, direction := Vector3.UP, spread := 180.0) -> void:
 	var tree := from.get_tree()
 	if tree == null or tree.current_scene == null:
 		return
-	var p := make_emitter(color, amount, lifetime, size, speed, direction, spread, Vector3(0, gravity, 0))
+	var p := _take_burst(tree.current_scene)
+	_configure(p, color, amount, lifetime, size, speed, direction, spread, Vector3(0, gravity, 0))
+	p.global_position = world_pos
+	p.restart()
+
+
+## Un emisor libre de la escena actual; si los 16 están ocupados se recicla el más antiguo.
+static func _take_burst(scene: Node) -> CPUParticles3D:
+	# Al recargar la escena los emisores anteriores se liberaron con ella.
+	_bursts.assign(_bursts.filter(func(b: Object) -> bool: return is_instance_valid(b) and (b as Node).get_parent() == scene))
+	for b in _bursts:
+		if not b.emitting:
+			return b
+	if _bursts.size() >= MAX_BURSTS:
+		_next_burst = (_next_burst + 1) % _bursts.size()
+		return _bursts[_next_burst]
+	var p := make_emitter(Color.WHITE, 1, 0.5, 0.1, 1.0, Vector3.UP, 0.0, Vector3.ZERO)
 	p.one_shot = true
 	p.explosiveness = 1.0
-	tree.current_scene.add_child(p)
-	p.global_position = world_pos
-	p.emitting = true
-	tree.create_timer(lifetime + 0.3).timeout.connect(p.queue_free)
+	scene.add_child(p)
+	_bursts.append(p)
+	return p
+
+
+static func _configure(p: CPUParticles3D, color: Color, amount: int, lifetime: float, size: float,
+		speed: float, direction: Vector3, spread: float, gravity: Vector3) -> void:
+	p.material_override = _unshaded(color)
+	if p.amount != amount:
+		p.amount = amount
+	p.lifetime = lifetime
+	p.direction = direction
+	p.spread = spread
+	p.initial_velocity_min = speed * 0.5
+	p.initial_velocity_max = speed
+	p.gravity = gravity
+	p.scale_amount_min = size * 0.6
+	p.scale_amount_max = size
 
 
 ## Texto que sube y se desvanece ("+10", "7x!").

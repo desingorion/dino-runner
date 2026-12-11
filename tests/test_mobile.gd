@@ -118,6 +118,20 @@ func _run() -> void:
 	await _frames(260)
 	_check(GameManager.state == GameManager.State.PLAYING, "una sola cuenta atrás tras reiniciar")
 
+	# --- Caché e índice --------------------------------------------------------------
+	_check(GameManager.player == main.get_node("Player") and GameManager.world_generator == main.get_node("WorldGenerator"),
+			"índice de GameManager apunta al dino y al mundo de la escena nueva")
+	var before := main.find_children("*", "CPUParticles3D", true, false).size()
+	for i in 60:
+		Fx.burst(main, Vector3(i * 0.1, 1, 0), Color.WHITE, 8)
+	await _frames(2)
+	var during := main.find_children("*", "CPUParticles3D", true, false).size()
+	_check(during - before <= Fx.MAX_BURSTS, "60 ráfagas usan como máximo %d emisores reciclados (%d)" % [Fx.MAX_BURSTS, during - before])
+	await _frames(90)
+	Fx.burst(main, Vector3.ZERO, Color.RED, 8)
+	await _frames(2)
+	_check(main.find_children("*", "CPUParticles3D", true, false).size() == during, "una ráfaga nueva reutiliza un emisor libre")
+
 	# --- Game Over -------------------------------------------------------------------
 	GameManager.end_run()
 	await _frames(120)

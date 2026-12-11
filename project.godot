@@ -84,6 +84,9 @@ pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
+; Caché de shaders en disco: tras la primera partida los shaders no se recompilan al abrir.
+shader_compiler/shader_cache/enabled=true
+shader_compiler/shader_cache/strip_debug.release=true
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
 
