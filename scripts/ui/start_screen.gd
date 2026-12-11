@@ -1,10 +1,13 @@
 extends UIScreen
+signal credits_requested
 ## Pantalla de inicio: nickname del jugador (se guarda) y mejores puntajes.
 ## V20.6: logo 3D hecho en Blender (tools/blender/logo.py) con destello, entrada animada,
 ## botón dorado que late y brillitos flotando sobre la escena.
 
 @onready var _play_button: Button = %PlayButton
 @onready var _quit_button: Button = %QuitButton
+@onready var _credits_button: Button = %CreditsButton
+@onready var _controls_hint: Label = $Hero/Box/Controls
 @onready var _sound_button: Button = %SoundButton
 @onready var _nick_edit: LineEdit = %NicknameEdit
 @onready var _ranking_rows: VBoxContainer = %RankingRows
@@ -36,7 +39,6 @@ func _ready() -> void:
 	var version := project_name.get_slice(" V", 1) if project_name.contains(" V") else ""
 	_version_label.text = "V" + version if version != "" else "NUEVA EDICIÓN"
 	_logo_base_y = _logo.position.y
-	_hero_base_x = _hero.position.x
 	_build_world_selector()
 	_build_sparkles()
 	_refresh_dance_tag()
@@ -44,6 +46,12 @@ func _ready() -> void:
 	_play_button.pressed.connect(_on_play_pressed)
 	_sound_button.pressed.connect(GameManager.toggle_audio)
 	_quit_button.pressed.connect(GameManager.quit)
+	_credits_button.pressed.connect(func() -> void: credits_requested.emit())
+	if DisplayServer.is_touchscreen_available():
+		_press_hint.text = "TOCA COMENZAR CARRERA"
+		_controls_hint.text = "JOYSTICK: MOVER  ·  BOTÓN: SALTAR / FUEGO  ·  II: PAUSA"
+	get_viewport().size_changed.connect(_fit_safe_area)
+	_fit_safe_area()
 	GameManager.audio_changed.connect(_refresh_sound_button)
 	GameManager.scores_changed.connect(_refresh_ranking)
 	GameManager.highscore_changed.connect(func(_v: int) -> void: _refresh_ranking())
@@ -51,6 +59,16 @@ func _ready() -> void:
 	_refresh_sound_button(GameManager.audio_enabled)
 	# FIX: Buscar el dino y activar modo bailarín
 	_call_later(_setup_dance)
+
+
+## Corre logo y tarjeta a la derecha si hay notch en el lado izquierdo.
+func _fit_safe_area() -> void:
+	var m := SafeArea.margins()
+	_logo.offset_left = 46.0 + m.position.x
+	_logo.offset_right = 480.0 + m.position.x
+	_hero.offset_left = 40.0 + m.position.x
+	_hero.offset_right = 500.0 + m.position.x
+	_hero_base_x = _hero.offset_left
 
 
 ## FIX: Esperar un frame para que el dino exista en la escena

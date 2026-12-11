@@ -83,6 +83,23 @@ var _giant := false   # estado gigante rojo: desde el billete verde hasta el gol
 var _flight_extension := 0.0
 var _bonus_score := 0
 var _quick_restart := false
+var _resume_state: State = State.PLAYING   # PLAYING o COUNTDOWN: a dónde vuelve CONTINUAR
+var _run_id := 0   # invalida la cuenta atrás de una partida anterior al reiniciar
+var credits_shown := false   # los créditos de inicio solo salen una vez por sesión
+## La fija la UI: Atrás en el menú primero cierra la capa abierta (créditos); devuelve true si la cerró.
+var menu_back_handler := Callable()
+
+## Índice de nodos únicos de la partida: los registran ellos mismos al entrar en escena
+## y se borran al salir, así nadie recorre el árbol cada frame para encontrarlos.
+var player: Player
+var world_generator: Node
+
+## Fracción inferior de la pantalla reservada a los controles táctiles (0 sin pantalla
+## táctil). La cámara coloca el suelo por encima de esta franja.
+var touch_band := 0.0
+
+## Acciones de juego que se sueltan al pausar para que nada siga "pulsado" tras el panel.
+const GAMEPLAY_ACTIONS: Array[StringName] = [&"jump", &"move_left", &"move_right", &"move_up", &"move_down", &"fire"]
 
 
 func _ready() -> void:
@@ -101,8 +118,27 @@ func _physics_process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == State.PLAYING:
-		pause()
+	match what:
+		# Cambio de app, llamada, bloqueo o minimizar: la partida queda en pausa y el
+		# jugador decide cuándo continuar al volver.
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			pause()
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			go_back()
+
+
+## Botón Atrás de Android (quit_on_go_back está desactivado en el proyecto).
+func go_back() -> void:
+	match state:
+		State.PLAYING, State.COUNTDOWN:
+			pause()
+		State.PAUSED:
+			resume()
+		State.GAME_OVER:
+			go_to_menu()
+		_:
+			if not (menu_back_handler.is_valid() and menu_back_handler.call()):
+				quit()
 
 
 # --- Flujo de la partida -----------------------------------------------------
@@ -117,19 +153,27 @@ func start_run() -> void:
 		return
 	play_time = float(selected_world - 1) * GameConfig.SECONDS_PER_WORLD
 	_update_world()
+	_run_id += 1
+	var run := _run_id
 	_set_state(State.COUNTDOWN)
 	for n in range(GameConfig.COUNTDOWN_SECONDS, 0, -1):
 		countdown_tick.emit(n)
-		await get_tree().create_timer(1.0).timeout
-		if state != State.COUNTDOWN:
+		# process_always = false: la cuenta atrás se congela en pausa.
+		await get_tree().create_timer(1.0, false).timeout
+		while state == State.PAUSED and run == _run_id:
+			await state_changed
+		if state != State.COUNTDOWN or run != _run_id:
 			return
 	countdown_tick.emit(0)
 	_set_state(State.PLAYING)
 
 
 func pause() -> void:
-	if state != State.PLAYING:
+	if state != State.PLAYING and state != State.COUNTDOWN:
 		return
+	_resume_state = state
+	for action in GAMEPLAY_ACTIONS:
+		Input.action_release(action)
 	get_tree().paused = true
 	_set_state(State.PAUSED)
 
@@ -138,11 +182,11 @@ func resume() -> void:
 	if state != State.PAUSED:
 		return
 	get_tree().paused = false
-	_set_state(State.PLAYING)
+	_set_state(_resume_state)
 
 
 func toggle_pause() -> void:
-	if state == State.PLAYING:
+	if state == State.PLAYING or state == State.COUNTDOWN:
 		pause()
 	elif state == State.PAUSED:
 		resume()
@@ -159,6 +203,17 @@ func end_run() -> void:
 
 func restart() -> void:
 	_quick_restart = true
+	_reload()
+
+
+## Vuelve al menú principal recargando la escena: no quedan nodos ni temporizadores de la partida.
+func go_to_menu() -> void:
+	_quick_restart = false
+	_reload()
+
+
+func _reload() -> void:
+	_run_id += 1
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 

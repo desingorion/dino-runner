@@ -63,9 +63,11 @@ func _ready() -> void:
 	await _frames(4)
 	_check(suspense.playing and suspense.volume_db > -79.0, "loop de suspenso continuo mientras avanza")
 	var sound_button := hud.get_node("%SoundButton") as Button
-	_check(sound_button.visible and sound_button.position.x < 20.0 and sound_button.position.y > 600.0,
-			"boton de sonido visible abajo a la izquierda durante la partida")
-	_check(sound_button.size.x <= 70.0 and sound_button.size.y <= 24.0, "boton de sonido reducido al 50%")
+	# V20.11 móvil: sonido y pausa son botones redondos arriba a la derecha.
+	var sound_rect := sound_button.get_global_rect()
+	_check(sound_button.is_visible_in_tree() and sound_rect.position.y < 40.0 and sound_rect.end.x > 1100.0,
+			"boton de sonido visible arriba a la derecha durante la partida")
+	_check(sound_rect.size.x >= 60.0 and sound_rect.size.y >= 60.0, "boton de sonido con area tactil amplia")
 	sound_button.pressed.emit()
 	await _frames(2)
 	_check(not GameManager.audio_enabled and suspense.volume_db <= -79.0 and sound_button.text == "MUDO",
@@ -114,7 +116,7 @@ func _ready() -> void:
 	game_over.open()
 	await _frames(3)
 	var ranking_text: String = game_over.get_node("%RankingLabel").text
-	_check(ranking_text.contains("JUGADOR1") and ranking_text.contains("JUGADOR3") and not ranking_text.contains("JUGADOR4") and ranking_text.contains("▶ 3."), "Top 3 visible al perder")
+	_check(ranking_text.contains("JUGADOR1") and ranking_text.contains("JUGADOR3") and not ranking_text.contains("JUGADOR4") and ranking_text.contains("3.  JUGADOR3   850   ← TÚ"), "Top 3 visible al perder")
 
 	print("SMOKE V20.3.2: %s" % ("OK" if failures == 0 else "%d FALLOS" % failures))
 	main_scene.queue_free()

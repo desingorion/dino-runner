@@ -66,13 +66,10 @@ var _flight_light: OmniLight3D
 
 # Estado de la animación (solo presentación)
 var _phase := 0.0
-var _stretch := 0.0          # resorte: >0 estira, <0 aplasta (siempre vuelve a 0)
-var _stretch_v := 0.0
 var _pitch := 0.0
 var _blink_left := 0.0
 var _next_blink := 2.5
 var _was_on_floor := true
-var _last_size := 1.0
 var _dust: CPUParticles3D
 var _trail: CPUParticles3D
 var _sparks: CPUParticles3D
@@ -84,6 +81,10 @@ var _dancing := false
 
 func _ready() -> void:
 	add_to_group("player")
+	GameManager.player = self
+	tree_exiting.connect(func() -> void:
+		if GameManager.player == self:
+			GameManager.player = null)
 	_visual.rotation_degrees.y = -90.0  # el modelo mira a -Z; la carrera va hacia +X
 	_feet_shape.shape = _feet_shape.shape.duplicate()
 	_hurt_shape.shape = _hurt_shape.shape.duplicate()
@@ -228,7 +229,6 @@ func _physics_process(delta: float) -> void:
 			velocity.y = GameConfig.jump_velocity(GameConfig.jump_rows_for(size_factor, GameManager.is_feroz))
 			_buffer = 0.0
 			_coyote = 0.0
-			_stretch_v += 2.0           # estirón al despegar
 			Fx.burst(self, global_position + Vector3(-0.3 * size_factor, 0.05, 0), _dust_color(), 6, 2.2, 0.35, 0.16 * size_factor, -2.0, Vector3(-1, 0.4, 0), 50.0)
 			jumped.emit()
 
@@ -244,7 +244,6 @@ func _physics_process(delta: float) -> void:
 				_on_platform = true
 	if on_floor_now and not _was_on_floor and vy_before < -1.0:
 		var strength := clampf(absf(vy_before) / 14.0, 0.15, 1.2)
-		_stretch_v -= clampf(absf(vy_before) * 0.14, 0.5, 3.2)   # aplastamiento elástico al aterrizar
 		Fx.burst(self, global_position + Vector3(0, 0.05, 0), _dust_color(), 10, 3.0 * size_factor, 0.45, 0.2 * size_factor, -1.0, Vector3.UP, 85.0)
 		landed.emit(strength)
 	_was_on_floor = on_floor_now
@@ -308,10 +307,6 @@ func _animate(delta: float) -> void:
 	else:
 		_pose_idle(delta)
 	_update_effects(playing, grounded, flying, speed)
-	# El crecimiento hace "pop": un empujón al resorte cuando sube el tamaño.
-	if GameManager.size_multiplier > _last_size + 0.001:
-		_stretch_v += 2.2
-	_last_size = GameManager.size_multiplier
 
 
 # --- Animación del cuerpo (todo es presentación; no toca colisiones ni la escala permanente) ---
@@ -446,15 +441,11 @@ func _pose_idle(delta: float) -> void:
 	_tail.rotation.y = lerpf(_tail.rotation.y, sin(_anim_time * 2.4) * 0.28, w)
 	_tail.rotation.x = lerpf(_tail.rotation.x, -0.05, w)
 	_tail_tip.rotation.y = lerpf(_tail_tip.rotation.y, sin(_anim_time * 2.4 - 0.9) * 0.4, w)
-	_stretch_v += sin(_anim_time * 2.6) * 0.04 * delta * 60.0 * 0.05
 
 
-## Resorte amortiguado: estira/aplasta el dinosaurio y siempre vuelve a 1 sin tocar el crecimiento.
-func _update_spring(delta: float) -> void:
-	var dt := minf(delta, 0.05)
-	_stretch_v += (-180.0 * _stretch - 14.0 * _stretch_v) * dt
-	_stretch += _stretch_v * dt
-	_anim.scale = Vector3(1.0 - _stretch * 0.5, 1.0 + _stretch, 1.0 - _stretch * 0.5)
+## Proporciones constantes: el modelo nunca se estira ni se aplasta al saltar, volar o aterrizar
+## (el único cambio de tamaño es el crecimiento real del juego, en set_size_factor).
+func _update_spring(_delta: float) -> void:
 	if GameManager.state == GameManager.State.PLAYING:
 		_head.rotation.y = lerpf(_head.rotation.y, 0.0, 0.2)
 
@@ -610,7 +601,7 @@ func _on_flight_changed(active: bool) -> void:
 		if GameConfig.is_flight_world(GameManager.world) and not _rescue.is_empty():
 			_rescue.clear()
 			GameManager.rescue_active = false
-			var generator := get_tree().get_first_node_in_group("world_generator")
+			var generator := GameManager.world_generator
 			if generator != null:
 				generator.end_rescue()
 		# Despegue (ActivarBillete tipo 5): el dino sale del suelo.
@@ -622,7 +613,7 @@ func _on_flight_changed(active: bool) -> void:
 
 ## ¿Terminar el vuelo ahora lo dejaría caer dentro de un agujero?
 func _flight_end_would_drop() -> bool:
-	var generator := get_tree().get_first_node_in_group("world_generator")
+	var generator := GameManager.world_generator
 	if generator == null or not generator.hole_active:
 		return false
 	var fall_time := sqrt(2.0 * maxf(position.y, 0.0) / GameConfig.GRAVITY)
@@ -634,7 +625,7 @@ func _flight_end_would_drop() -> bool:
 # --- Escalera topo (decisión V19) ---------------------------------------------------
 
 func _try_start_rescue() -> bool:
-	var generator := get_tree().get_first_node_in_group("world_generator")
+	var generator := GameManager.world_generator
 	if generator == null or not generator.hole_active or not _rescue.is_empty():
 		return false
 	var half: float = float(generator.hole_width) * 0.5
@@ -648,7 +639,7 @@ func _try_start_rescue() -> bool:
 
 
 func _rescue_physics(delta: float) -> void:
-	var generator := get_tree().get_first_node_in_group("world_generator")
+	var generator := GameManager.world_generator
 	var dir := float(_rescue["dir"])
 	var right := Input.is_action_pressed("move_right")
 	var left := Input.is_action_pressed("move_left")

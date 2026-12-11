@@ -7,10 +7,20 @@ const GAME_OVER_DELAY := 0.9  # deja ver la caída del dino antes de mostrar el 
 @onready var _start: UIScreen = $StartScreen
 @onready var _pause: UIScreen = $PauseScreen
 @onready var _game_over: UIScreen = $GameOverScreen
+@onready var _credits: UIScreen = $CreditsScreen
 
 
 func _ready() -> void:
 	GameManager.state_changed.connect(_on_state_changed)
+	_start.credits_requested.connect(_credits.show_from_menu)
+	_credits.finished.connect(func() -> void:
+		if GameManager.state == GameManager.State.MENU:
+			_start.open())
+	GameManager.menu_back_handler = _credits.handle_back
+	# Créditos de CineMusicMéxico una vez por sesión, al abrir el juego.
+	if not GameManager.credits_shown and not GameManager.is_quick_restart_pending():
+		GameManager.credits_shown = true
+		_credits.show_startup()
 
 
 func _unhandled_input(event: InputEvent) -> void:

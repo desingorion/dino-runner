@@ -315,7 +315,7 @@ layout_mode = 0
 offset_left = 46.0
 offset_top = 7.0
 offset_right = 480.0
-offset_bottom = 157.0
+offset_bottom = 130.0
 texture = ExtResource("2")
 material = SubResource("logo_material")
 expand_mode = 1
@@ -327,7 +327,7 @@ unique_name_in_owner = true
 layout_mode = 1
 anchor_bottom = 1.0
 offset_left = 40.0
-offset_top = 166.0
+offset_top = 138.0
 offset_right = 500.0
 offset_bottom = -20.0
 custom_minimum_size = Vector2(460, 0)
@@ -335,7 +335,7 @@ theme_override_styles/panel = SubResource("hero_panel")
 
 [node name="Box" type="VBoxContainer" parent="Hero"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="Header" type="HBoxContainer" parent="Hero/Box"]
 layout_mode = 2
@@ -417,7 +417,7 @@ text = "MUNDO DE INICIO"
 [node name="WorldSelector" type="OptionButton" parent="Hero/Box/Destination"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 46)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("field")
 theme_override_styles/hover = SubResource("field_hover")
@@ -429,8 +429,8 @@ tooltip_text = "Elige uno de los 20 mundos"
 [node name="PlayButton" type="Button" parent="Hero/Box"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 48)
-theme_override_font_sizes/font_size = 21
+custom_minimum_size = Vector2(0, 60)
+theme_override_font_sizes/font_size = 23
 theme_override_colors/font_color = Color(0.12, 0.10, 0.035, 1)
 theme_override_colors/font_hover_color = Color(0.12, 0.10, 0.035, 1)
 theme_override_colors/font_focus_color = Color(0.12, 0.10, 0.035, 1)
@@ -448,9 +448,9 @@ theme_override_constants/separation = 8
 [node name="SoundButton" type="Button" parent="Hero/Box/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 46)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.68, 0.80, 0.75, 1)
 theme_override_styles/normal = SubResource("compact")
 theme_override_styles/hover = SubResource("compact_hover")
@@ -458,12 +458,25 @@ theme_override_styles/pressed = SubResource("compact_hover")
 theme_override_styles/focus = SubResource("focus")
 text = "SONIDO ACTIVADO"
 
+[node name="CreditsButton" type="Button" parent="Hero/Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.68, 0.80, 0.75, 1)
+theme_override_styles/normal = SubResource("compact")
+theme_override_styles/hover = SubResource("compact_hover")
+theme_override_styles/pressed = SubResource("compact_hover")
+theme_override_styles/focus = SubResource("focus")
+text = "CRÉDITOS"
+
 [node name="QuitButton" type="Button" parent="Hero/Box/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 46)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.68, 0.80, 0.75, 1)
 theme_override_styles/normal = SubResource("compact")
 theme_override_styles/hover = SubResource("compact_hover")
