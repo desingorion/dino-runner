@@ -1,36 +1,64 @@
 extends UIScreen
+## Panel de fin de partida. Los botones se activan con un pequeño retraso para
+## que nadie reinicie sin querer pulsando espacio justo al morir.
+
 const BUTTON_DELAY := 0.6
+
 @onready var _record_label: Label = %RecordLabel
 @onready var _score_label: Label = %ScoreLabel
 @onready var _stats_label: Label = %StatsLabel
 @onready var _best_label: Label = %BestLabel
+@onready var _nick_label: Label = %NickLabel
+@onready var _rank_label: Label = %RankLabel
+@onready var _ranking_label: Label = %RankingLabel
 @onready var _restart_button: Button = %RestartButton
 @onready var _quit_button: Button = %QuitButton
-var _ranking: Label
-var _reason: Label
+
 
 func _ready() -> void:
 	super()
-	_restart_button.pressed.connect(GameManager.restart_mission); _quit_button.pressed.connect(GameManager.go_to_menu)
-	_reason = Label.new(); _reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_reason.add_theme_font_size_override("font_size", 24)
-	$Center/Panel/Box.add_child(_reason); $Center/Panel/Box.move_child(_reason, 1)
-	_ranking = Label.new(); _ranking.theme_type_variation = &"HintLabel"; _ranking.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	$Center/Panel/Box.add_child(_ranking); $Center/Panel/Box.move_child(_ranking, 7)
+	_restart_button.pressed.connect(GameManager.restart)
+	_quit_button.pressed.connect(GameManager.quit)
+
 
 func open() -> void:
 	_record_label.visible = GameManager.is_new_record
-	var reason := GameManager.game_over_reason
-	_reason.text = (reason + "\n" if not reason.is_empty() else "") + str(DinoStory.for_mission(GameManager.mission).fracaso)
-	_reason.custom_minimum_size.x = 620
-	_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_stats_label.text = "%s  ·  Monedas: %d  ·  Misión %d · %s" % [GameManager.player_name, GameManager.coins, GameManager.mission, GameConfig.world_name(GameManager.world)]
-	_best_label.text = "Récord: %d" % GameManager.highscore
-	_ranking.text = "RANKING LOCAL\n" + GameManager.ranking_text()
-	_restart_button.disabled = true; _quit_button.disabled = true
-	super(); _count_up(GameManager.score)
+	_stats_label.text = "Fichas: %d     Mundo: %d / %d" % [
+		GameManager.coins, GameManager.world, GameConfig.WORLD_COUNT]
+	_best_label.text = "Récord: %s  %d" % [GameManager.best_name(), GameManager.highscore]
+	_nick_label.text = GameManager.nickname
+	if GameManager.last_rank > 0:
+		_rank_label.text = "PUESTO #%d DE %d  (guardado)" % [GameManager.last_rank, GameManager.MAX_SCORES]
+	else:
+		_rank_label.text = "No entra en el top %d" % GameManager.MAX_SCORES if GameManager.score > 0 else ""
+	_ranking_label.text = _ranking_text()
+	_restart_button.disabled = true
+	_quit_button.disabled = true
+	super()
+	_count_up(GameManager.score)
 	await get_tree().create_timer(BUTTON_DELAY).timeout
-	_restart_button.disabled = false; _quit_button.disabled = false; _restart_button.grab_focus()
+	_restart_button.disabled = false
+	_quit_button.disabled = false
+	_restart_button.grab_focus()
+
+
 func _count_up(target: int) -> void:
 	_score_label.text = "0"
-	create_tween().tween_method(func(value: float) -> void: _score_label.text = str(int(value)), 0.0, float(target), 0.9).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	var tween := create_tween()
+	tween.tween_method(func(value: float) -> void: _score_label.text = str(int(value)),
+			0.0, float(target), 0.9).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+
+
+func _ranking_text() -> String:
+	if GameManager.scores.is_empty():
+		return "AÚN NO HAY RÉCORDS"
+	var lines := PackedStringArray()
+	for i in mini(3, GameManager.scores.size()):
+		lines.append(_format_record(i))
+	return "\n".join(lines).strip_edges()
+
+
+func _format_record(index: int) -> String:
+	var entry: Dictionary = GameManager.scores[index]
+	var marker := "▶" if GameManager.last_rank == index + 1 else " "
+	return "%s%2d. %-12s %7d" % [marker, index + 1, String(entry["name"]).left(12), int(entry["score"])]

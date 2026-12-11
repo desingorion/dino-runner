@@ -1,87 +1,49 @@
-# Dino Runner Kids 3D — La Ruta Arcoíris
+# Dino Runner 3D V20.10 — Dino clásico y registro renovado
 
-Versión **2.0.0-preview.2**. Historia integrada de 17 capítulos, seis temas musicales, nuevos efectos, modelos externos y volumen configurable. Consulta [VERSION_2.md](VERSION_2.md) para cambios, controles y regeneración del audio.
+V20.10 recupera la silueta clásica del dinosaurio de V20.6 y conserva todas las funciones de V20.9. Se eliminó la pieza clara que parecía una panza, se restauraron las formas rectas editables y se añadieron retoques discretos de boca, nariz y brillo de ojos. El brillo nocturno conserva los valores de V20.9.
 
-La revisión visual incorpora 31 modelos GLB CC0 de Kenney, tres por mundo, controles persistentes de volumen en menú, HUD y pausa, y un HUD compacto cuyo aviso inicial desaparece sin tapar la carrera. Consulta [ASSET_SELECTION.md](ASSET_SELECTION.md) para archivos, pesos, triángulos y uso.
+La pantalla inicial usa una tarjeta de corredor renovada: inicial del jugador, nombre, selector de 20 mundos, botón principal, controles de audio y tabla de cinco récords con columnas alineadas.
 
-## Base: Edición Studio
-
-## Novedades de la edición Misiones
-
-- **17 misiones**, una por mundo, con objetivos claros: recorrer distancia, reunir monedas, esquivar obstáculos, usar el turbo y contrarreloj, más un objetivo **extra** (sin chocar, terminar a tiempo o monedas) que duplica la recompensa.
-- Objetivo al comenzar, progreso y cronómetro durante la carrera y pantalla de **¡Misión completada!** con confeti. Tras la misión 17 el juego sigue en el Reino Infinito con metas mayores.
-- Selector de misiones desbloqueadas en el menú principal.
-- Nuevos obstáculos: tronco para saltar (desde el mundo 2) y pelota saltarina (desde el mundo 6); 9 variantes visuales según el mundo (tocón, cactus, pico de hielo, seta, lava, cristal, coral, hueso y columna).
-- **Pausa**: Enter alterna pausa/reanudar (también Esc y P), botón naranja visible para ratón y pantalla táctil. Menú: Continuar, Reiniciar misión y Menú principal.
-- Identidad visual propia para cada uno de los 17 mundos: cielo, niebla, sol, luz ambiental, decorado, bordillos, montañas lejanas, nubes y partículas ambientales (nieve, brasas, luciérnagas, burbujas...). Dos mundos nocturnos con elementos luminosos.
-- Escudo arcoíris de inmunidad, estelas de turbo, destellos al recoger monedas y polvo del color de cada pista. Cámara con arco en la transición, inercia, inclinación y retroceso con turbo.
-- Rendimiento: decorado con MultiMesh, mallas y materiales compartidos y sombras de 2 cortes. Detalles en `ASSET_CREDITS.md` para los recursos usados.
-
-## Mejoras visuales de esta edición
-
-- Dinosaurio original modelado en Blender: anatomía estilizada, expresión, ojos ámbar, cresta, garras y materiales diferenciados.
-- Seis familias de decoración 3D: pinos por capas, vegetación de jungla, cristales, cactus, rocas y ruinas.
-- Atmósfera, cielo, niebla y paletas específicas para los biomas.
-- Pista con bordes luminosos y marcas de velocidad.
-- Iluminación principal y de relleno, tonemapping ACES, contraste y saturación ajustados.
-- Partículas de polvo y estelas de turbo; monedas con aro metálico.
-- Fuente editable del dinosaurio incluida en `source_assets/dino_professional.blend` dentro del paquete del proyecto.
-
-Corredor infinito 3D para Godot 4.7+ (versión estándar, no .NET). Proyecto completo, editable y sin dependencias externas.
+En los mundos de vuelo automático, 4 y 20, cada oleada de aviones trae dos en lugar de uno. La pareja aparece con seis unidades de separación horizontal y cuatro de altura para dejar rutas de escape.
 
 ## Jugar
 
-- **Windows:** ejecuta `build/DinoRunnerKids3D.exe`.
-- **Godot:** importa `project.godot` y pulsa **F5**.
+Para editar, extrae todo el ZIP de proyecto, abre Godot 4.4 o posterior, pulsa **Importar** y selecciona `project.godot`. La escena principal es `scenes/main.tscn`; el dinosaurio se edita en `scenes/player/player.tscn` y el registro en `scenes/ui/start_screen.tscn`.
 
-## Controles
+Selecciona el mundo 4 o 20 en el menú para probar directamente el combate aéreo. El mundo 19 permite revisar CDMX. El proyecto fue verificado con Godot 4.7.2 y el renderizador Compatibility.
 
-| Acción | Teclas |
-|---|---|
-| Saltar (salto variable) | Espacio / ↑ / W |
-| Movimiento lateral | ← → / A D |
-| Turbo | Mantener Shift |
-| Pausa / reanudar | Enter / Esc / P o botón naranja (II) |
+## Aviones y controles
 
-## Novedades
+- Los aviones avisan con una luz amarilla en la nariz durante 0.4 segundos antes de disparar.
+- Sus balas azul claro apuntan a la posición del dino al salir. Conservan esa trayectoria: cambia de altura con las flechas para esquivarlas. Las flechas izquierda y derecha también desplazan al dino en pantalla.
+- Mantener espacio lanza las bolas de fuego del dino. Puedes destruir los aviones antes de que disparen: tres impactos normales o uno de fuego gigante.
+- Los impactos enemigos respetan los poderes y la protección: sin protección y con tamaño normal se pierde; con tamaño aumentado se vuelve a 1x y se conserva el vuelo en 4 y 20.
+- El billete verde agranda al dino y potencia su fuego.
+- Escape / P pausa. AUDIO silencia música y todos los disparos.
+- En tierra, espacio / arriba / W salta; izquierda / A frena y derecha / D acelera.
 
-- Turbo con velocidad ×1,55, energía recargable y recarga extra al recoger monedas.
-- Puertas de turbo periódicas: debes cruzarlas acelerando; otorgan 300 puntos y energía completa.
-- Secuencias y arcos de monedas; verdes, moradas y doradas con recompensas distintas.
-- Obstáculos gigantes y barras móviles, además de cactus y rocas.
-- 17 mundos con nombre, paleta y dificultad propios.
-- Salto variable, aceleración lateral, coyote time y búfer de salto.
-- Música original de 150 BPM y siete efectos de sonido integrados.
-- Registro de jugador, récord persistente y ranking local de cinco posiciones.
-- Interfaz adaptada con medidores de turbo e inmunidad y avisos de desafío.
-- Pista reciclada y recursos compartidos para mantener un coste de memoria acotado.
+## CDMX conservada
 
-## Persistencia
+Se conservan los monumentos detallados de V20.8 y el recorrido con paralaje de V20.8.1: aparecen escalonados y retroceden respecto al dino al avanzar. Cada uno se recicla cuando ha salido completamente de la pantalla.
 
-El nombre, récord, monedas acumuladas, misiones desbloqueadas y ranking se guardan en `user://dino_runner.cfg`.
+## Estructuras renovadas
 
-## Pruebas
+- **Ángel de la Independencia:** escalinata, pedestal, grupos escultóricos simplificados, columna estriada, capitel, galería circular con barandilla y figura alada con corona y cadena.
+- **Monumento a la Revolución:** cuatro pilares que sostienen las cornisas, cuatro arcos abiertos con bóvedas y grosor, tambor, cúpula completa con paneles y nervaduras, linternilla y grupos escultóricos de esquina.
+- **Torre Latinoamericana:** basamento, retícula de fachada en las cuatro caras, cambios de volumen en los pisos superiores, mirador, remate técnico y antena.
+- **Palacio de Bellas Artes:** cuerpos central y laterales diferenciados, tres accesos de arco, columnas con bases y capiteles, ventanas retranqueadas, cornisas, relieves, cubierta central segmentada de tonos ámbar, cuatro cúpulas menores y pegasos simplificados.
+- **Edificios de barrio:** cuatro variantes con ventanas en varias caras, balcones, molduras, parapetos, azoteas y tinacos. Se alinean con una trama de calle, en lugar de rotar al azar.
 
-Con Godot disponible en PATH:
+Son maquetas estilizadas para el juego, no reproducciones a escala ni modelos de levantamiento arquitectónico. Toda la arquitectura está hecha con geometría 3D; no se añadieron fotografías ni texturas descargadas.
 
-```sh
-godot --headless --path . -- --smoke-test
-godot --path . -- --visual-test
-godot --path . --disable-vsync -- --perf-test --label=prueba
-```
+## Pruebas y rendimiento
 
-Los resultados se guardan en `tests/results.json`; las capturas y la medición de rendimiento, en `user://captures/` y `user://perf_*.png`. Las pruebas usan `user://dino_runner_test.cfg` para no tocar el récord real.
+90 comprobaciones aprobadas: 15 del dino y el registro, 23 del fuego enemigo, 29 del juego y 23 de arquitectura y movimiento de CDMX. Incluyen el modelo editable, la ausencia de la panza añadida, campos sin superposición, disparos esquivables, pausa, silencio, protección y limpieza entre mundos.
 
-## Estructura
+Hay un máximo fijo de 48 balas enemigas y cuatro voces para sus sonidos. Se reutilizan nodos y mallas; no se crean luces por disparo. El límite general de obstáculos es 96.
 
-- `scripts/config/game_config.gd`: balance, monedas, velocidad y mundos.
-- `scripts/autoload/`: estado, persistencia, desafíos y audio.
-- `scripts/player/`: movimiento y animación.
-- `scripts/world/`: generación, reciclaje, obstáculos y monedas.
-- `scripts/ui/`: menú, HUD, pausa, resultados y ranking.
-- `assets/audio/`: música y efectos WAV originales.
-- `tests/`: pruebas automatizadas y validación visual.
+Los informes de versiones anteriores se conservan como antecedentes. `IMPORTAR_EN_GODOT.txt` contiene los pasos rápidos para abrir este proyecto.
 
-## Exportar
+## Motor
 
-Incluye el preajuste **Windows Desktop**. En Godot: Proyecto → Exportar → Windows Desktop → Exportar proyecto.
+Motor oficial Godot 4.7.2 sin modificar, licencia MIT: https://godotengine.org/license/ . La misma página enlaza los avisos de componentes de terceros. Esto no cambia la titularidad del juego original.

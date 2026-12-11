@@ -1,393 +1,558 @@
 extends Node
-## Estado global, misiones, turbo, desafíos y ranking local persistente.
+## GameManager (autoload) - Estado global y REGLAS de la partida.
+##
+## Fuente única de verdad de puntos, monedas, billetes, tamaño, vuelo, inmunidad,
+## protección, mundo y tiempo. Todos los temporizadores viven aquí y solo corren en
+## PLAYING (pausa, cuenta atrás y fin de partida los congelan), igual que
+## tiempoPartida en el VBA. El resto de nodos leen este estado y reaccionan a señales.
 
-enum State { MENU, PLAYING, PAUSED, GAME_OVER, MISSION_COMPLETE }
+enum State { MENU, COUNTDOWN, PLAYING, PAUSED, GAME_OVER }
+enum HitResult { IGNORED, SHRUNK, DEAD }
+
 signal state_changed(new_state: State)
+signal countdown_tick(number: int)
 signal score_changed(value: int)
 signal coins_changed(value: int)
 signal highscore_changed(value: int)
+signal scores_changed
+signal nickname_changed(nickname: String)
+signal audio_changed(enabled: bool)
 signal world_changed(world: int)
 signal invincibility_changed(active: bool)
-signal boost_changed(active: bool)
-signal challenge_changed(active: bool)
-signal ranking_changed
-signal sfx_requested(event: String)
-signal mission_started(mission: int)
-signal mission_progress_changed
-signal mission_completed(result: Dictionary)
+signal flight_changed(active: bool)
+signal fierce_changed(active: bool)
+signal pickup_collected(type: GameConfig.PickupType)
+signal notice(text: String)
 
-var SAVE_PATH := "user://dino_runner.cfg"
-const RESUME_JUMP_GRACE := 0.2  # evita saltos al reanudar con teclado o botón
+const SAVE_PATH := "user://dino_runner.cfg"
+const MAX_SCORES := 10
+const MAX_NICKNAME := 12
+const DEFAULT_NICKNAME := "JUGADOR"
+
 var state: State = State.MENU
 var score := 0
 var coins := 0
+var green_bills := 0
+var purple_bills := 0
+var cups := 0
 var highscore := 0
+var nickname := DEFAULT_NICKNAME
+var audio_enabled := true
+## Tabla de mejores puntajes guardada en disco: [{name, score, coins, world}] de mayor a menor.
+var scores: Array = []
+var last_rank := -1   # puesto (1 = mejor) de la última partida en la tabla, -1 si no entró
+var selected_world := 1
 var world := 1
-var speed := GameConfig.BASE_SPEED
+var play_time := 0.0
+var distance := 0.0
+var scroll_x := 0.0
 var is_new_record := false
+
+# Tamaño: size_multiplier es el valor visible (sube suave hacia size_target).
+var size_multiplier := 1.0
+var size_target := 1.0
+
+var flight_left := 0.0
+var flight_total := GameConfig.FLIGHT_SECONDS
+var takeoff_left := 0.0
 var invincibility_left := 0.0
-var invincibility_total := 0.0
-var boost_energy := GameConfig.BOOST_ENERGY_MAX
-var is_boosting := false
-var challenge_active := false
-var challenge_distance_left := GameConfig.CHALLENGE_DISTANCE
-var player_name := "DINO"
-var ranking: Array = []
-var total_coins := 0
-var player_z := 0.0
-var jump_lock := 0.0
-var pause_on_focus_loss := true
+var invincibility_total := GameConfig.IMMUNITY_SECONDS
+var protection_left := 0.0
+var rescue_active := false
 
-# Misión en curso
-var mission := 1
-var start_mission := 1
-var unlocked_mission := 1
-var objectives: Array = []  # [{type, target, progress, done}]
-var bonus: Dictionary = {}
-var mission_time := 0.0
-var mission_distance := 0.0
-var mission_coins := 0
-var mission_dodges := 0
-var mission_boost_time := 0.0
-var mission_hits := 0
-var game_over_reason := ""
-var last_result: Dictionary = {}
+## La fija el jugador: devuelve true si terminar el vuelo ahora dejaría al dino sobre un agujero.
+var flight_hold_check := Callable()
 
-var _distance := 0.0
-var _distance_score := 0.0
+var is_flying: bool:
+	get:
+		return _flying
+var is_invincible: bool:
+	get:
+		return invincibility_left > 0.0
+var is_protected: bool:
+	get:
+		return invincibility_left > 0.0 or protection_left > 0.0
+var is_feroz: bool:
+	get:
+		# FIX V20.4.1: el rojo es un ESTADO (billete verde 7x), no un umbral de tamaño.
+		# Antes bastaban 2 monedas (7x -> 6.47x) para volver a verde, también en vuelo.
+		return _giant
+
+var _flying := false
+var _giant := false   # estado gigante rojo: desde el billete verde hasta el golpe o volver a 3x
+var _flight_extension := 0.0
 var _bonus_score := 0
 var _quick_restart := false
-var _carry := {}  # puntuación y monedas al reiniciar una misión
-var _next_challenge := GameConfig.CHALLENGE_DISTANCE
-var _challenge_end := 0.0
-var _mission_start_score := 0
-var _mission_start_coins := 0
 
-var is_invincible: bool:
-	get: return invincibility_left > 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Las pruebas automáticas usan su propio guardado para no tocar el récord real.
-	for arg in OS.get_cmdline_user_args():
-		if arg.ends_with("-test"): SAVE_PATH = "user://dino_runner_test.cfg"
+	process_physics_priority = -100
 	_load_save()
 
-func _process(delta: float) -> void:
+
+func _physics_process(delta: float) -> void:
 	if state != State.PLAYING:
 		return
-	jump_lock = maxf(0.0, jump_lock - delta)
-	_update_boost(delta)
-	speed = move_toward(speed, _target_speed(), GameConfig.SPEED_ACCELERATION * delta)
-	_distance += speed * delta
-	_distance_score += speed * delta * GameConfig.SCORE_PER_METER
-	mission_time += delta
-	mission_distance += speed * delta
-	if is_boosting: mission_boost_time += delta
-	_refresh_score()
-	_tick_invincibility(delta)
-	_update_challenge()
-	_update_objectives()
+	play_time += delta
+	_update_size(delta)
+	_tick_timers(delta)
+	_update_world()
+
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == State.PLAYING and pause_on_focus_loss:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == State.PLAYING:
 		pause()
+
+
+# --- Flujo de la partida -----------------------------------------------------
 
 func enter_menu() -> void:
 	_reset_stats()
 	_set_state(State.MENU)
 
+
 func start_run() -> void:
-	if state != State.MENU: return
-	var first := start_mission
-	if not _carry.is_empty():
-		first = int(_carry["mission"])
-		_bonus_score = int(_carry["score"]); coins = int(_carry["coins"])
-		_carry = {}
-		_refresh_score(); coins_changed.emit(coins)
-	_begin_mission(first)
+	if state != State.MENU:
+		return
+	play_time = float(selected_world - 1) * GameConfig.SECONDS_PER_WORLD
+	_update_world()
+	_set_state(State.COUNTDOWN)
+	for n in range(GameConfig.COUNTDOWN_SECONDS, 0, -1):
+		countdown_tick.emit(n)
+		await get_tree().create_timer(1.0).timeout
+		if state != State.COUNTDOWN:
+			return
+	countdown_tick.emit(0)
 	_set_state(State.PLAYING)
-	sfx_requested.emit("start")
-	mission_started.emit(mission)
+
 
 func pause() -> void:
-	if state == State.PLAYING:
-		get_tree().paused = true
-		_set_state(State.PAUSED)
+	if state != State.PLAYING:
+		return
+	get_tree().paused = true
+	_set_state(State.PAUSED)
+
 
 func resume() -> void:
-	if state == State.PAUSED:
-		get_tree().paused = false
-		jump_lock = RESUME_JUMP_GRACE
-		_set_state(State.PLAYING)
+	if state != State.PAUSED:
+		return
+	get_tree().paused = false
+	_set_state(State.PLAYING)
+
 
 func toggle_pause() -> void:
-	if state == State.PLAYING: pause()
-	elif state == State.PAUSED: resume()
+	if state == State.PLAYING:
+		pause()
+	elif state == State.PAUSED:
+		resume()
 
-func end_run(reason := "") -> void:
-	if state != State.PLAYING: return
-	game_over_reason = reason
-	_clear_invincibility()
-	_set_boost(false)
-	challenge_active = false
-	challenge_changed.emit(false)
-	_finalize_run()
-	sfx_requested.emit("failure")
+
+func end_run() -> void:
+	if state != State.PLAYING:
+		return
+	_clear_effects()
+	is_new_record = score > highscore
+	_record_score()
 	_set_state(State.GAME_OVER)
 
-## Reinicia la carrera desde la misión actual con la puntuación que tenía al empezarla.
-func restart_mission() -> void:
-	_carry = {"mission": mission, "score": _mission_start_score, "coins": _mission_start_coins}
-	_reload(true)
 
-## Reinicia desde la primera misión elegida en el menú.
 func restart() -> void:
-	_carry = {}
-	_reload(true)
-
-func go_to_menu() -> void:
-	if state in [State.PLAYING, State.PAUSED, State.MISSION_COMPLETE]:
-		_finalize_run()
-	_carry = {}
-	_reload(false)
-
-func continue_after_mission() -> void:
-	if state != State.MISSION_COMPLETE: return
-	var previous_world := world
-	_begin_mission(mission + 1)
+	_quick_restart = true
 	get_tree().paused = false
-	jump_lock = RESUME_JUMP_GRACE
-	_set_state(State.PLAYING)
-	if world != previous_world:
-		world_changed.emit(world)
-		sfx_requested.emit("world")
-	mission_started.emit(mission)
+	get_tree().reload_current_scene()
 
-func is_quick_restart_pending() -> bool: return _quick_restart
+
+func is_quick_restart_pending() -> bool:
+	return _quick_restart
+
+
 func consume_quick_restart() -> bool:
 	var value := _quick_restart
 	_quick_restart = false
 	return value
-func quit() -> void: get_tree().quit()
 
-func set_player_name(value: String) -> void:
-	player_name = value.strip_edges().to_upper().left(12)
-	if player_name.is_empty(): player_name = "DINO"
-	_save_save()
 
-func set_start_mission(value: int) -> void:
-	start_mission = clampi(value, 1, unlocked_mission)
-	if state == State.MENU:
-		_begin_mission(start_mission)  # vista previa de colores y objetivos en el menú
-		world_changed.emit(world)
+func quit() -> void:
+	get_tree().quit()
+
+
+# --- Velocidad, puntos y mundo ---------------------------------------------------
+
+func scroll_speed(factor: float) -> float:
+	# Aerial combat needs readable approach time even when entering world 20 directly.
+	if GameConfig.is_flight_world(world):
+		return (24.0 if world == 20 else 18.0) * factor
+	return GameConfig.scroll_speed(distance, coins, play_time, factor)
+
+
+func advance_world(columns: float) -> void:
+	if state != State.PLAYING or columns <= 0.0:
+		return
+	distance += columns
+	scroll_x += columns
+	_refresh_score()
+
 
 func add_score(amount: int) -> void:
 	_bonus_score += amount
 	_refresh_score()
 
-func collect_coin(coin_type: GameConfig.CoinType) -> void:
-	var data := GameConfig.coin_data(coin_type)
-	coins += int(data["value"])
-	mission_coins += int(data["value"])
-	boost_energy = minf(GameConfig.BOOST_ENERGY_MAX, boost_energy + 12.0)
-	coins_changed.emit(coins)
-	add_score(int(data["points"]))
-	sfx_requested.emit("coin_gold" if coin_type == GameConfig.CoinType.GOLD else ("coin_purple" if coin_type == GameConfig.CoinType.PURPLE else "coin"))
-	var seconds := float(data["invincibility"])
-	if seconds > 0.0: activate_invincibility(seconds)
 
-func register_dodge() -> void:
-	if state == State.PLAYING: mission_dodges += 1
+## Segundos que faltan para el siguiente mundo (0 en el último).
+func world_time_left() -> float:
+	if world >= GameConfig.WORLD_COUNT:
+		return 0.0
+	return GameConfig.SECONDS_PER_WORLD - fmod(play_time, GameConfig.SECONDS_PER_WORLD)
 
-func register_hit() -> void:
-	if state == State.PLAYING: mission_hits += 1
 
-func activate_invincibility(seconds: float) -> void:
-	var was_active := is_invincible
-	invincibility_left = maxf(invincibility_left, seconds)
-	invincibility_total = invincibility_left
-	if not was_active: invincibility_changed.emit(true)
+func night_amount() -> float:
+	return GameConfig.night_amount(play_time)
 
-func complete_boost_gate() -> void:
-	if not challenge_active: return
-	challenge_active = false
-	_next_challenge = _distance + GameConfig.CHALLENGE_DISTANCE
-	add_score(300)
-	boost_energy = GameConfig.BOOST_ENERGY_MAX
-	challenge_changed.emit(false)
-	sfx_requested.emit("success")
 
-## Tiempo restante de un contrarreloj, o -1 si la misión no tiene límite.
-func mission_time_left() -> float:
-	for o in objectives:
-		if o.type == GameConfig.Objective.TIME: return maxf(0.0, o.target - mission_time)
-	return -1.0
+# --- Premios y poderes -----------------------------------------------------------
 
-func bonus_achieved() -> bool:
-	match int(bonus.get("type", -1)):
-		GameConfig.Objective.CLEAN: return mission_hits == 0
-		GameConfig.Objective.TIME: return mission_time <= float(bonus.target)
-		GameConfig.Objective.COINS: return mission_coins >= int(bonus.target)
-	return false
+## Recoger un premio: suma su valor x 10 puntos (valorRecogido del VBA) y aplica su efecto.
+func collect_pickup(type: GameConfig.PickupType) -> void:
+	add_score(int(GameConfig.pickup_data(type)["value"]) * 10)
+	match type:
+		GameConfig.PickupType.GREEN_BILL:
+			green_bills += 1
+			_activate_green_bill()
+		GameConfig.PickupType.PURPLE_BILL:
+			purple_bills += 1
+			_activate_flight()
+		GameConfig.PickupType.CUP:
+			cups += 1
+			_activate_immunity()
+		_:
+			coins += 1
+			coins_changed.emit(coins)
+			_grow_from_coin()
+	pickup_collected.emit(type)
 
-func _begin_mission(number: int) -> void:
-	mission = number
-	world = GameConfig.world_for_mission(number)
-	var data := GameConfig.mission_data(number)
-	objectives.clear()
-	for entry in data["main"]:
-		objectives.append({"type": entry[0], "target": entry[1], "progress": 0.0, "done": false})
-	bonus = {"type": data["bonus"][0], "target": data["bonus"][1]}
-	mission_time = 0.0; mission_distance = 0.0; mission_coins = 0
-	mission_dodges = 0; mission_boost_time = 0.0; mission_hits = 0
-	_mission_start_score = score; _mission_start_coins = coins
-	mission_progress_changed.emit()
 
-func _update_objectives() -> void:
-	var all_done := true
-	for o in objectives:
-		match int(o.type):
-			GameConfig.Objective.DISTANCE: o.progress = mission_distance
-			GameConfig.Objective.COINS: o.progress = mission_coins
-			GameConfig.Objective.DODGE: o.progress = mission_dodges
-			GameConfig.Objective.BOOST: o.progress = mission_boost_time
-			GameConfig.Objective.TIME: o.progress = mission_time
-		if o.type != GameConfig.Objective.TIME:
-			o.done = o.progress >= o.target
-			all_done = all_done and o.done
-	mission_progress_changed.emit()
-	if all_done:
-		_complete_mission()
-	elif mission_time_left() == 0.0:
-		end_run("¡Se acabó el tiempo!")
+## Un obstáculo tocó al dinosaurio. Reglas del VBA (HayChoque):
+## con inmunidad o protección no pasa nada; el vuelo se corta; con tamaño <= 1.1x es
+## mortal; con más tamaño vuelve a 1x con 1.5 s de protección.
+func register_hit() -> HitResult:
+	if state != State.PLAYING or is_protected:
+		return HitResult.IGNORED
+	var was_flying := _flying
+	if was_flying:
+		_end_flight(true)
+	if size_multiplier <= GameConfig.SMALL_THRESHOLD:
+		return HitResult.DEAD
+	reset_size()
+	protection_left = maxf(protection_left, GameConfig.HIT_PROTECTION)
+	notice.emit("GOLPE: VUELVES A 1x" if GameConfig.is_flight_world(world) else ("GOLPE AÉREO: SIN VUELO, VUELVES A 1x" if was_flying else "GOLPE: VUELVES A 1x"))
+	return HitResult.SHRUNK
 
-func _complete_mission() -> void:
-	for o in objectives: o.done = true
-	var reward := GameConfig.mission_reward(mission)
-	var got_bonus := bonus_achieved()
-	var reward_coins: int = reward["coins"] * (2 if got_bonus else 1)
-	var reward_score: int = reward["score"] * (2 if got_bonus else 1)
-	coins += reward_coins
-	coins_changed.emit(coins)
-	add_score(reward_score)
-	var new_unlock := mission < GameConfig.WORLD_COUNT and mission + 1 > unlocked_mission
-	unlocked_mission = maxi(unlocked_mission, mini(mission + 1, GameConfig.WORLD_COUNT))
-	last_result = {
-		"mission": mission, "world": world, "time": mission_time, "bonus": got_bonus, "new_unlock": new_unlock,
-		"coins": reward_coins, "score": reward_score, "final": mission == GameConfig.WORLD_COUNT,
-	}
-	_set_boost(false)
-	highscore = maxi(highscore, score)
-	highscore_changed.emit(highscore)
-	_save_save()
-	get_tree().paused = true
-	_set_state(State.MISSION_COMPLETE)
-	sfx_requested.emit("mission")
-	mission_completed.emit(last_result)
 
-func _update_boost(delta: float) -> void:
-	var wants := Input.is_action_pressed("sprint")
-	var allowed := wants and (boost_energy > 0.0 or is_boosting) and (is_boosting or boost_energy >= GameConfig.BOOST_MIN_TO_START)
-	_set_boost(allowed)
-	if is_boosting: boost_energy = maxf(0.0, boost_energy - GameConfig.BOOST_DRAIN * delta)
-	else: boost_energy = minf(GameConfig.BOOST_ENERGY_MAX, boost_energy + GameConfig.BOOST_RECHARGE * delta)
-	if boost_energy <= 0.0: _set_boost(false)
+func reset_size() -> void:
+	size_multiplier = GameConfig.SIZE_MIN
+	size_target = GameConfig.SIZE_MIN
+	_giant = false
+	fierce_changed.emit(false)
 
-func _set_boost(active: bool) -> void:
-	if is_boosting == active: return
-	is_boosting = active
-	boost_changed.emit(active)
-	if active: sfx_requested.emit("boost")
 
-func _target_speed() -> float:
-	var loop_bonus := 1.5 * floori(float(mission - 1) / GameConfig.WORLD_COUNT)
-	var base := minf(GameConfig.BASE_SPEED + GameConfig.SPEED_PER_WORLD * (world - 1) + loop_bonus, GameConfig.MAX_SPEED)
-	return base * GameConfig.BOOST_MULTIPLIER if is_boosting else base
+## Caída al agujero con escalera topo (decisión V19): conserva la vida pero cuesta el tamaño.
+func apply_rescue_penalty() -> void:
+	if GameConfig.RESCUE_RESETS_SIZE:
+		reset_size()
+	notice.emit("CAÍDA: SUBE POR LA ESCALERA")
 
-func _update_challenge() -> void:
-	challenge_distance_left = maxf(0.0, _next_challenge - _distance)
-	if not challenge_active and _distance >= _next_challenge - GameConfig.CHALLENGE_WARNING:
-		challenge_active = true
-		_challenge_end = _next_challenge + 35.0
-		challenge_changed.emit(true)
-	if challenge_active and _distance > _challenge_end:
-		challenge_active = false
-		_next_challenge = _distance + GameConfig.CHALLENGE_DISTANCE
-		challenge_changed.emit(false)
+
+func start_protection(seconds: float) -> void:
+	protection_left = maxf(protection_left, seconds)
+
+
+# --- Internos ------------------------------------------------------------------
+
+func _grow_from_coin() -> void:
+	if size_target < GameConfig.SIZE_BALANCE:
+		size_target = minf(size_target * (1.0 + GameConfig.GROWTH_PER_COIN), GameConfig.SIZE_BALANCE)
+		notice.emit("MONEDA: CRECE 4%")
+	elif size_target > GameConfig.SIZE_BALANCE:
+		size_target = maxf(size_target / (1.0 + GameConfig.GROWTH_PER_COIN), GameConfig.SIZE_BALANCE)
+		if _giant and size_target <= GameConfig.SIZE_BALANCE:
+			_giant = false
+			fierce_changed.emit(false)
+		notice.emit("MONEDA: ENCOGE 4%")
+	else:
+		notice.emit("MONEDA: TAMAÑO EQUILIBRADO")
+
+
+func _activate_green_bill() -> void:
+	size_target = GameConfig.GIANT_MULTIPLIER
+	_giant = true
+	protection_left = maxf(protection_left, GameConfig.PICKUP_PROTECTION)
+	# Evento explícito: la apariencia no depende del orden de _process entre nodos.
+	fierce_changed.emit(true)
+	notice.emit("VERDE: GIGANTE ROJO 7x")
+
+
+func _activate_flight() -> void:
+	var was := _flying
+	flight_left = maxf(flight_left, GameConfig.FLIGHT_SECONDS)
+	flight_total = GameConfig.FLIGHT_SECONDS
+	takeoff_left = GameConfig.FLIGHT_TAKEOFF
+	_flight_extension = 0.0
+	_flying = true
+	protection_left = maxf(protection_left, GameConfig.PICKUP_PROTECTION)
+	notice.emit("MORADO: VUELO LIBRE %d s" % int(GameConfig.FLIGHT_SECONDS))
+	if not was:
+		flight_changed.emit(true)
+
+
+func _activate_immunity() -> void:
+	var was := is_invincible
+	invincibility_left = maxf(invincibility_left, GameConfig.IMMUNITY_SECONDS)
+	invincibility_total = GameConfig.IMMUNITY_SECONDS
+	add_score(GameConfig.CUP_EXTRA_POINTS)
+	notice.emit("DORADO: INMUNIDAD %d s" % int(GameConfig.IMMUNITY_SECONDS))
+	if not was:
+		invincibility_changed.emit(true)
+
+
+func _end_flight(forced: bool) -> void:
+	if GameConfig.is_flight_world(world) and state == State.PLAYING:
+		return
+	if not _flying:
+		return
+	_flying = false
+	flight_left = 0.0
+	takeoff_left = 0.0
+	if not forced:
+		protection_left = maxf(protection_left, GameConfig.FLIGHT_END_PROTECTION)
+	flight_changed.emit(false)
+
+
+func _update_size(delta: float) -> void:
+	var step := delta * (GameConfig.GIANT_MULTIPLIER - 1.0) / GameConfig.SIZE_CHANGE_SECONDS
+	size_multiplier = move_toward(size_multiplier, size_target, step)
+
+
+func _tick_timers(delta: float) -> void:
+	protection_left = maxf(protection_left - delta, 0.0)
+	takeoff_left = maxf(takeoff_left - delta, 0.0)
+	if invincibility_left > 0.0:
+		invincibility_left = maxf(invincibility_left - delta, 0.0)
+		if invincibility_left == 0.0:
+			invincibility_changed.emit(false)
+	if _flying and not GameConfig.is_flight_world(world):
+		flight_left = maxf(flight_left - delta, 0.0)
+		if flight_left == 0.0:
+			# El vuelo no termina sobre un agujero: se alarga hasta FLIGHT_END_MAX_EXTENSION.
+			if _flight_extension < GameConfig.FLIGHT_END_MAX_EXTENSION \
+					and flight_hold_check.is_valid() and flight_hold_check.call():
+				_flight_extension += delta
+			else:
+				_end_flight(false)
+
+
+## Corta el vuelo sin contar como golpe (p. ej., al zambullirse volando sobre un
+## agujero): el dino cae y sigue el camino normal, donde la escalera topo puede salvarlo.
+func interrupt_flight() -> void:
+	_end_flight(false)
+
 
 func _set_state(new_state: State) -> void:
 	state = new_state
+	if state == State.PLAYING:
+		_sync_world_flight()
 	state_changed.emit(state)
 
-func _reload(quick: bool) -> void:
-	_quick_restart = quick
-	# El mundo correcto ya está listo cuando la escena nueva se construye.
-	world = GameConfig.world_for_mission(int(_carry.get("mission", start_mission)))
-	get_tree().paused = false
-	get_tree().reload_current_scene()
 
-func _finalize_run() -> void:
-	is_new_record = score > highscore
-	highscore = maxi(highscore, score)
-	_record_result()
-	total_coins += coins
-	_save_save()
-	highscore_changed.emit(highscore)
+func _clear_effects() -> void:
+	var was_inv := is_invincible
+	var was_fly := _flying
+	invincibility_left = 0.0
+	flight_left = 0.0
+	takeoff_left = 0.0
+	protection_left = 0.0
+	_flying = false
+	_flight_extension = 0.0
+	rescue_active = false
+	if was_inv:
+		invincibility_changed.emit(false)
+	if was_fly:
+		flight_changed.emit(false)
+
 
 func _reset_stats() -> void:
-	score = 0; coins = 0; speed = GameConfig.BASE_SPEED
-	is_new_record = false; _distance = 0.0; _distance_score = 0.0; _bonus_score = 0
-	boost_energy = GameConfig.BOOST_ENERGY_MAX; _next_challenge = GameConfig.CHALLENGE_DISTANCE
-	challenge_distance_left = GameConfig.CHALLENGE_DISTANCE; challenge_active = false
-	game_over_reason = ""; jump_lock = 0.0; player_z = 0.0
-	var first := int(_carry.get("mission", start_mission))
-	_begin_mission(first)
-	_set_boost(false); _clear_invincibility()
-	score_changed.emit(score); coins_changed.emit(coins); highscore_changed.emit(highscore); world_changed.emit(world)
+	score = 0
+	coins = 0
+	green_bills = 0
+	purple_bills = 0
+	cups = 0
+	world = 1
+	play_time = 0.0
+	distance = 0.0
+	scroll_x = 0.0
+	is_new_record = false
+	last_rank = -1
+	_bonus_score = 0
+	size_multiplier = GameConfig.SIZE_MIN
+	size_target = GameConfig.SIZE_MIN
+	_giant = false
+	_clear_effects()
+	score_changed.emit(score)
+	coins_changed.emit(coins)
+	highscore_changed.emit(highscore)
+	world_changed.emit(world)
+
 
 func _refresh_score() -> void:
-	var new_score := int(_distance_score) + _bonus_score
-	if new_score == score: return
-	score = new_score
-	score_changed.emit(score)
+	var new_score := int(distance) + _bonus_score
+	if new_score != score:
+		score = new_score
+		score_changed.emit(score)
 
-func _tick_invincibility(delta: float) -> void:
-	if invincibility_left <= 0.0: return
-	invincibility_left = maxf(invincibility_left - delta, 0.0)
-	if invincibility_left == 0.0: invincibility_changed.emit(false)
-func _clear_invincibility() -> void:
-	var was_active := is_invincible
-	invincibility_left = 0.0; invincibility_total = 0.0
-	if was_active: invincibility_changed.emit(false)
 
-func _record_result() -> void:
-	ranking.append({"name": player_name, "score": score, "coins": coins, "world": world})
-	ranking.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.score) > int(b.score))
-	ranking = ranking.slice(0, 5)
-	ranking_changed.emit()
+## Un mundo nuevo cada 60 s de juego activo. Tras el 17 se queda en el último.
+func _update_world() -> void:
+	var new_world := GameConfig.world_for_time(play_time)
+	if new_world != world:
+		var previous := world
+		world = new_world
+		if GameConfig.is_flight_world(previous) and not GameConfig.is_flight_world(world):
+			_end_flight(false)
+		_sync_world_flight()
+		world_changed.emit(world)
 
-func ranking_text() -> String:
-	var lines: PackedStringArray = []
-	for i in ranking.size():
-		var r: Dictionary = ranking[i]
-		lines.append("%d. %s  %d pts" % [i + 1, str(r.name), int(r.score)])
-	return "\n".join(lines) if not lines.is_empty() else "¡Sé el primer campeón!"
+
+func _sync_world_flight() -> void:
+	if state != State.PLAYING or not GameConfig.is_flight_world(world):
+		return
+	flight_left = GameConfig.SECONDS_PER_WORLD
+	flight_total = GameConfig.SECONDS_PER_WORLD
+	if not _flying:
+		_flying = true
+		takeoff_left = GameConfig.FLIGHT_TAKEOFF
+		protection_left = maxf(protection_left, 2.0)
+		flight_changed.emit(true)
+
+
+## Nombre de jugador: solo letras, números, espacio, _ y -; máximo 12 caracteres.
+static func sanitize_nickname(text: String) -> String:
+	var out := ""
+	for ch in text.strip_edges().to_upper():
+		if ch == " " or ch == "_" or ch == "-" or ch.unicode_at(0) >= 48 and ch.unicode_at(0) <= 57 \
+				or ch.unicode_at(0) >= 65 and ch.unicode_at(0) <= 90 or "ÁÉÍÓÚÜÑ".contains(ch):
+			out += ch
+	while out.contains("  "):
+		out = out.replace("  ", " ")
+	out = out.strip_edges().left(MAX_NICKNAME).strip_edges()
+	return out if out != "" else DEFAULT_NICKNAME
+
+
+func set_nickname(text: String) -> void:
+	var clean := sanitize_nickname(text)
+	if clean == nickname:
+		return
+	nickname = clean
+	_save()
+	nickname_changed.emit(nickname)
+
+
+func set_audio_enabled(enabled: bool) -> void:
+	if audio_enabled == enabled:
+		return
+	audio_enabled = enabled
+	_save()
+	audio_changed.emit(audio_enabled)
+
+
+func toggle_audio() -> void:
+	set_audio_enabled(not audio_enabled)
+
+
+func best_name() -> String:
+	return String(scores[0]["name"]) if not scores.is_empty() else "---"
+
+
+## Guarda la partida en la tabla (solo si hizo puntos) y persiste en disco.
+func _record_score() -> void:
+	last_rank = -1
+	if score <= 0:
+		return
+	var entry := {"name": nickname, "score": score, "coins": coins, "world": world}
+	var index := scores.size()
+	for i in scores.size():
+		if score > int(scores[i]["score"]):  # a igualdad, el puntaje más antiguo conserva el puesto
+			index = i
+			break
+	scores.insert(index, entry)
+	if scores.size() > MAX_SCORES:
+		scores.resize(MAX_SCORES)
+	if index < MAX_SCORES:
+		last_rank = index + 1
+	highscore = int(scores[0]["score"])
+	_save()
+	highscore_changed.emit(highscore)
+	scores_changed.emit()
+
 
 func _load_save() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		highscore = int(cfg.get_value("stats", "highscore", 0))
-		total_coins = int(cfg.get_value("stats", "total_coins", 0))
-		unlocked_mission = clampi(int(cfg.get_value("stats", "unlocked_mission", 1)), 1, GameConfig.WORLD_COUNT)
-		player_name = str(cfg.get_value("player", "name", "DINO"))
-		ranking = cfg.get_value("stats", "ranking", [])
+	if cfg.load(SAVE_PATH) != OK:
+		# V20.6: cada versión tiene su propia carpeta de datos (sale del nombre del
+		# proyecto); si es la primera vez, se traen nombre y récords de la versión anterior.
+		var previous := _previous_version_save()
+		if previous == "" or cfg.load(previous) != OK:
+			return
+	nickname = sanitize_nickname(str(cfg.get_value("player", "nickname", DEFAULT_NICKNAME)))
+	audio_enabled = bool(cfg.get_value("settings", "audio_enabled", true))
+	var stored: Variant = cfg.get_value("scores", "list", [])
+	scores = []
+	if stored is Array:
+		for item in stored:
+			if item is Dictionary and item.has("score"):
+				scores.append({
+					"name": sanitize_nickname(str(item.get("name", "---"))),
+					"score": int(item["score"]),
+					"coins": int(item.get("coins", 0)),
+					"world": int(item.get("world", 1)),
+				})
+	# Migración: el récord guardado por versiones anteriores era un solo número.
+	var legacy := int(cfg.get_value("stats", "highscore", 0))
+	if scores.is_empty() and legacy > 0:
+		scores.append({"name": "---", "score": legacy, "coins": 0, "world": 1})
+	scores.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["score"]) > int(b["score"]))
+	if scores.size() > MAX_SCORES:
+		scores.resize(MAX_SCORES)
+	highscore = int(scores[0]["score"]) if not scores.is_empty() else 0
 
-func _save_save() -> void:
+
+## Busca el guardado de otra versión de Dino Runner 3D V20.x (carpeta hermana en app_userdata)
+## y devuelve la ruta del más reciente, o "" si no hay ninguno.
+func _previous_version_save() -> String:
+	var here := OS.get_user_data_dir()
+	var parent := here.get_base_dir()
+	var dir := DirAccess.open(parent)
+	if dir == null:
+		return ""
+	var best := ""
+	var best_time := 0
+	for folder in dir.get_directories():
+		var path := parent.path_join(folder).path_join(SAVE_PATH.get_file())
+		# Solo versiones "Dino Runner 3D V20.x": "Dino Runner 3D" a secas y "... Edición Studio" son
+		# la línea Kids, otro juego con otro formato de guardado.
+		if not folder.begins_with("Dino Runner 3D V") or parent.path_join(folder) == here:
+			continue
+		if FileAccess.file_exists(path):
+			var modified := FileAccess.get_modified_time(path)
+			if modified > best_time:
+				best_time = modified
+				best = path
+	return best
+
+
+func _save() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("player", "nickname", nickname)
+	cfg.set_value("settings", "audio_enabled", audio_enabled)
+	cfg.set_value("scores", "list", scores)
 	cfg.set_value("stats", "highscore", highscore)
-	cfg.set_value("stats", "total_coins", total_coins)
-	cfg.set_value("stats", "unlocked_mission", unlocked_mission)
-	cfg.set_value("stats", "ranking", ranking)
-	cfg.set_value("player", "name", player_name)
 	cfg.save(SAVE_PATH)

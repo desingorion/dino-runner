@@ -9,7 +9,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 script = ExtResource("1")
 
 [node name="Dim" type="ColorRect" parent="."]
@@ -19,8 +18,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-color = Color(0.03, 0.05, 0.16, 0.6)
+color = Color(0, 0, 0, 0.55)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -29,15 +27,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 layout_mode = 2
 
 [node name="Box" type="VBoxContainer" parent="Center/Panel"]
-custom_minimum_size = Vector2(380, 0)
+custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Center/Panel/Box"]
 layout_mode = 2
@@ -45,33 +42,26 @@ theme_type_variation = &"HeadingLabel"
 text = "PAUSA"
 horizontal_alignment = 1
 
-[node name="MissionLabel" type="Label" parent="Center/Panel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HintLabel"
-text = "MISIÓN 1"
-horizontal_alignment = 1
-
 [node name="ResumeButton" type="Button" parent="Center/Panel/Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 text = "CONTINUAR"
 
 [node name="RestartButton" type="Button" parent="Center/Panel/Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "REINICIAR MISIÓN"
+text = "REINICIAR"
+
+[node name="SoundButton" type="Button" parent="Center/Panel/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "SONIDO: ACTIVADO"
 
 [node name="QuitButton" type="Button" parent="Center/Panel/Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "MENÚ PRINCIPAL"
-
-[node name="Hint" type="Label" parent="Center/Panel/Box"]
-layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "ENTER para continuar"
-horizontal_alignment = 1
+text = "SALIR"

@@ -1,197 +1,268 @@
 class_name Obstacle
 extends Area3D
-## Obstáculos temáticos por mundo, gigantes, barras móviles, troncos para saltar,
-## pelotas saltarinas y puertas de turbo. Mallas y materiales compartidos.
+## Obstáculo del VBA: tipo 1 = cactus (20x24 pt), tipo 2 = nopal con tunas (26x30 pt).
+## Las formas replican las figuras del Excel. Al tocar al dino pregunta al jugador
+## qué hacer (las reglas de golpe viven en GameManager.register_hit).
 
-enum Kind { CACTUS, ROCK, GIANT, SWEEPER, BOOST_GATE, HURDLE, BOUNCER }
-const KIND_DATA := {
-	Kind.CACTUS: {"hitbox": Vector3(0.9, 2.0, 0.7), "color": Color(0.18, 0.55, 0.22)},
-	Kind.ROCK: {"hitbox": Vector3(1.3, 0.8, 1.0), "color": Color(0.5, 0.5, 0.56)},
-	Kind.GIANT: {"hitbox": Vector3(2.0, 4.5, 1.8), "color": Color(0.36, 0.2, 0.55)},
-	Kind.SWEEPER: {"hitbox": Vector3(2.4, 0.65, 0.7), "color": Color(1.0, 0.25, 0.12)},
-	Kind.BOOST_GATE: {"hitbox": Vector3(2.8, 3.5, 0.5), "color": Color(0.05, 0.8, 1.0)},
-	Kind.HURDLE: {"hitbox": Vector3(2.6, 0.7, 0.6), "color": Color(0.55, 0.33, 0.16)},
-	Kind.BOUNCER: {"hitbox": Vector3(1.0, 1.0, 1.0), "color": Color(1.0, 0.35, 0.6)},
-}
-const SMASH_POINTS := 25
-const BOUNCE_HEIGHT := 2.6
-static var _materials := {}
-static var _meshes := {}
+enum Kind { CACTUS = 1, NOPAL = 2, BIRD = 3, PLANE = 4, MISSILE = 5 }
+
 @export var kind: Kind = Kind.CACTUS
-var origin_x := 0.0
-var _time := 0.0
-var _resolved := false
-var _passed := false
+@export_range(0, 3) var size_variant := 1  # 0 chico, 1 normal, 2 alto, 3 doble
+
 @onready var _visual: Node3D = $Visual
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 
-func _ready() -> void:
-	origin_x = position.x
-	_time = randf() * TAU
-	var data: Dictionary = KIND_DATA[kind]
-	var hitbox: Vector3 = data["hitbox"]
-	var box := BoxShape3D.new(); box.size = hitbox
-	_shape.shape = box; _shape.position.y = hitbox.y * 0.5
-	var palette := GameConfig.palette_for_world(GameManager.world)
-	match kind:
-		Kind.CACTUS: _build_themed(int(palette["obstacle_theme"]))
-		Kind.ROCK:
-			var rock := _mat("rock_%d" % GameManager.world, (palette["ground"] as Color).darkened(0.35).lerp(Color(0.55, 0.55, 0.6), 0.5), 0.9)
-			_part(_sphere_mesh(), Vector3(0, 0.35, 0), Vector3(1.4, 0.95, 1.15), rock)
-			_part(_sphere_mesh(), Vector3(0.25, 0.65, 0.1), Vector3(0.9, 0.7, 0.8), rock)
-			_visual.rotation.y = randf_range(-0.4, 0.4)
-		Kind.GIANT:
-			var stone := _mat("giant", data["color"], 0.7)
-			var trim := _mat("giant_trim", Color(1.0, 0.78, 0.25), 0.4, 0.5)
-			_part(_box_mesh(), Vector3(0, 2.25, 0), Vector3(1.8, 4.5, 1.6), stone)
-			_part(_box_mesh(), Vector3(0, 4.3, 0), Vector3(2.2, 0.35, 1.9), trim)
-			_part(_box_mesh(), Vector3(0, 0.15, 0), Vector3(2.1, 0.3, 1.85), trim)
-		Kind.SWEEPER:
-			var hot := _mat("sweeper", data["color"], 0.5, 0.8)
-			_part(_box_mesh(), Vector3(0, 0.325, 0), Vector3(2.4, 0.65, 0.7), hot)
-			_part(_cyl_mesh(), Vector3(0, 0.75, 0), Vector3(0.35, 1.5, 0.35), _mat("post", Color(0.95, 0.95, 1.0), 0.4))
-		Kind.BOOST_GATE:
-			var glow := _mat("gate", data["color"], 0.3, 1.4)
-			_part(_box_mesh(), Vector3(-1.4, 1.75, 0), Vector3(0.3, 3.5, 0.5), glow)
-			_part(_box_mesh(), Vector3(1.4, 1.75, 0), Vector3(0.3, 3.5, 0.5), glow)
-			_part(_box_mesh(), Vector3(0, 3.35, 0), Vector3(3.1, 0.35, 0.5), glow)
-		Kind.HURDLE:
-			var wood := _mat("hurdle", data["color"], 0.85)
-			var stripe := _mat("hurdle_stripe", Color(1.0, 0.85, 0.2), 0.6, 0.35)
-			var trunk := _part(_cyl_mesh(), Vector3(0, 0.42, 0), Vector3(0.55, 2.6, 0.55), wood)
-			trunk.rotation.z = PI * 0.5
-			_part(_box_mesh(), Vector3(-1.15, 0.2, 0), Vector3(0.22, 0.4, 0.5), stripe)
-			_part(_box_mesh(), Vector3(1.15, 0.2, 0), Vector3(0.22, 0.4, 0.5), stripe)
-		Kind.BOUNCER:
-			_part(_sphere_mesh(), Vector3.ZERO, Vector3.ONE * 0.85, _mat("bouncer", data["color"], 0.25, 0.25))
-	body_entered.connect(_on_body_entered)
+var _hit := false
+var approach_speed := 0.0
+var health := 1
+var _age := 0.0
+var _wing_meshes: Array[Node3D] = []
+var _base_y := 0.0
+var previous_position := Vector3.ZERO
+var _world_color := Color.WHITE
+var gun_cooldown := 0.0
+var gun_charge := 0.0
+var muzzle_warning: MeshInstance3D
 
-func _process(delta: float) -> void:
-	_time += delta
-	match kind:
-		Kind.SWEEPER:
-			if not _resolved:
-				position.x = origin_x + sin(_time * 1.8) * 1.4
-				_visual.rotation.y += delta * 2.0
-		Kind.GIANT: _visual.scale.y = 1.0 + sin(_time * 2.2) * 0.025
-		Kind.BOOST_GATE: _visual.scale = Vector3.ONE * (1.0 + sin(_time * 8.0) * 0.035)
-		Kind.BOUNCER:
-			var height := absf(sin(_time * 2.4)) * BOUNCE_HEIGHT
-			_visual.position.y = height + 0.5
-			_shape.position.y = height + 0.5
-			var squash := clampf(height * 2.0, 0.0, 1.0)
-			_visual.scale = Vector3(1.0 + (1.0 - squash) * 0.25, 0.75 + squash * 0.25, 1.0 + (1.0 - squash) * 0.25)
-	if not _passed and not _resolved and kind != Kind.BOOST_GATE and global_position.z > GameManager.player_z + 1.0:
-		_passed = true
-		GameManager.register_dodge()
+
+# Materiales compartidos (uno por color) y contorno oscuro: así el obstáculo se ve en
+# cualquier mundo y también de noche.
+static var _materials := {}
+static var _outline: StandardMaterial3D
+
+
+func _ready() -> void:
+	add_to_group("air_targets")
+	_base_y = position.y
+	previous_position = position
+	_world_color = _contrast_color(GameConfig.world_data(GameManager.world)["sky"])
+	var size := GameConfig.obstacle_size(kind)
+	var variant_scale := Vector2(1.0, 1.0)
+	match size_variant:
+		0:
+			variant_scale = Vector2(0.72, 0.72)
+		2:
+			variant_scale = Vector2(0.88, 1.35)
+		3:
+			variant_scale = Vector2(1.75, 0.92)
+	size.x *= variant_scale.x
+	size.y *= variant_scale.y
+	_visual.scale = Vector3(variant_scale.x, variant_scale.y, 1.0)
+	var box := BoxShape3D.new()
+	box.size = size
+	_shape.shape = box
+	_shape.position.y = size.y * 0.5
+	if kind == Kind.CACTUS:
+		_build_cactus(size)
+	elif kind == Kind.NOPAL:
+		_build_nopal(size)
+	else:
+		health = 3 if kind == Kind.PLANE else 1
+		_build_aircraft()
+	reset_physics_interpolation()
+	area_entered.connect(_on_area_entered)
+
 
 func smash() -> void:
-	_resolved = true; set_deferred("monitoring", false)
-	GameManager.add_score(SMASH_POINTS)
-	if FxPool.instance != null:
-		FxPool.instance.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.5), 18)
-	var tween := create_tween().set_parallel(true)
+	if _hit:
+		return
+	_hit = true
+	set_gun_warning(0.0)
+	set_deferred("monitoring", false)
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true)
 	tween.tween_property(self, "scale", Vector3.ONE * 0.01, 0.25)
 	tween.tween_property(self, "position:y", position.y + 1.5, 0.25)
 	tween.chain().tween_callback(queue_free)
 
-func _on_body_entered(body: Node3D) -> void:
-	if _resolved or not body is Player: return
-	if kind == Kind.BOOST_GATE:
-		_resolved = true
-		if GameManager.is_boosting:
-			GameManager.complete_boost_gate(); smash()
-		else: GameManager.end_run("¡Usa el turbo en la puerta!")
-	elif GameManager.is_invincible:
-		GameManager.register_hit(); smash()
-	else: GameManager.end_run()
 
-# --- Variantes visuales por mundo (misma caja de colisión) ---------------------
-func _build_themed(theme: int) -> void:
-	match theme:
-		GameConfig.ObstacleTheme.STUMP:
-			_part(_cyl_mesh(), Vector3(0, 0.45, 0), Vector3(0.75, 0.9, 0.75), _mat("bark", Color(0.42, 0.26, 0.14), 0.9))
-			_part(_sphere_mesh(), Vector3(0, 1.35, 0), Vector3(1.25, 1.2, 1.1), _mat("bush", Color(0.2, 0.62, 0.25), 0.8))
-			_part(_sphere_mesh(), Vector3(0.18, 1.85, 0.05), Vector3(0.75, 0.65, 0.7), _mat("bush_light", Color(0.36, 0.78, 0.3), 0.8))
-		GameConfig.ObstacleTheme.CACTUS:
-			var green := _mat("cactus", Color(0.18, 0.6, 0.25), 0.75)
-			_part(_cyl_mesh(), Vector3(0, 1, 0), Vector3(0.6, 2.0, 0.6), green)
-			_part(_cyl_mesh(), Vector3(-0.42, 1.25, 0), Vector3(0.3, 0.75, 0.3), green)
-			_part(_cyl_mesh(), Vector3(0.42, 0.95, 0), Vector3(0.3, 0.65, 0.3), green)
-			_part(_box_mesh(), Vector3(0, 0.82, 0), Vector3(1.0, 0.22, 0.24), green)
-		GameConfig.ObstacleTheme.ICE_SPIKE:
-			var ice := _mat("ice", Color(0.62, 0.88, 1.0), 0.15, 0.15)
-			_part(_cone_mesh(), Vector3(0, 1.0, 0), Vector3(0.75, 2.0, 0.75), ice)
-			_part(_cone_mesh(), Vector3(0.38, 0.55, 0.1), Vector3(0.4, 1.1, 0.4), ice)
-			_part(_cone_mesh(), Vector3(-0.35, 0.45, -0.1), Vector3(0.35, 0.9, 0.35), ice)
-		GameConfig.ObstacleTheme.MUSHROOM:
-			var night: bool = GameConfig.palette_for_world(GameManager.world)["night"]
-			_part(_cyl_mesh(), Vector3(0, 0.6, 0), Vector3(0.45, 1.2, 0.45), _mat("stem", Color(0.96, 0.93, 0.85), 0.8))
-			var cap_color := Color(0.62, 0.35, 1.0) if night else Color(0.95, 0.22, 0.25)
-			_part(_sphere_mesh(), Vector3(0, 1.45, 0), Vector3(1.35, 0.8, 1.35), _mat("cap_%s" % night, cap_color, 0.55, 0.9 if night else 0.0))
-			_part(_sphere_mesh(), Vector3(0.3, 1.75, 0.25), Vector3(0.28, 0.2, 0.28), _mat("dots", Color(1, 1, 0.92), 0.6, 0.4 if night else 0.0))
-		GameConfig.ObstacleTheme.LAVA:
-			_part(_cyl_mesh(), Vector3(0, 0.85, 0), Vector3(0.85, 1.7, 0.85), _mat("basalt", Color(0.2, 0.15, 0.2), 0.95))
-			_part(_cone_mesh(), Vector3(0, 1.85, 0), Vector3(0.7, 0.45, 0.7), _mat("lava", Color(1.0, 0.45, 0.1), 0.4, 2.0))
-		GameConfig.ObstacleTheme.CRYSTAL:
-			var gem := _mat("crystal", Color(1.0, 0.45, 0.85), 0.1, 0.8)
-			_part(_prism_mesh(), Vector3(0, 1.0, 0), Vector3(0.55, 2.0, 0.55), gem)
-			var side := _part(_prism_mesh(), Vector3(0.35, 0.6, 0), Vector3(0.32, 1.2, 0.32), gem)
-			side.rotation.z = -0.35
-		GameConfig.ObstacleTheme.CORAL:
-			var coral := _mat("coral", Color(1.0, 0.45, 0.5), 0.6, 0.2)
-			_part(_cyl_mesh(), Vector3(0, 0.8, 0), Vector3(0.35, 1.6, 0.35), coral)
-			var a := _part(_cyl_mesh(), Vector3(-0.3, 1.25, 0), Vector3(0.25, 1.0, 0.25), coral); a.rotation.z = 0.6
-			var b := _part(_cyl_mesh(), Vector3(0.3, 1.45, 0), Vector3(0.25, 0.9, 0.25), coral); b.rotation.z = -0.6
-			_part(_sphere_mesh(), Vector3(0, 1.75, 0), Vector3(0.45, 0.45, 0.45), _mat("coral_tip", Color(1.0, 0.85, 0.35), 0.5, 0.4))
-		GameConfig.ObstacleTheme.BONE:
-			var bone := _mat("bone", Color(0.97, 0.93, 0.84), 0.7)
-			var l := _part(_cyl_mesh(), Vector3(-0.25, 1.0, 0), Vector3(0.28, 2.0, 0.28), bone); l.rotation.z = 0.25
-			var r := _part(_cyl_mesh(), Vector3(0.25, 1.0, 0), Vector3(0.28, 2.0, 0.28), bone); r.rotation.z = -0.25
-			_part(_sphere_mesh(), Vector3(0, 1.9, 0), Vector3(0.75, 0.6, 0.65), bone)
-		_:
-			var stone := _mat("column", Color(0.93, 0.88, 0.78), 0.85)
-			_part(_cyl_mesh(), Vector3(0, 1.0, 0), Vector3(0.65, 1.7, 0.65), stone)
-			_part(_box_mesh(), Vector3(0, 0.1, 0), Vector3(0.9, 0.2, 0.9), stone)
-			_part(_box_mesh(), Vector3(0, 1.9, 0), Vector3(0.95, 0.22, 0.95), _mat("column_gold", Color(1.0, 0.8, 0.3), 0.4, 0.3))
+func _on_area_entered(area: Area3D) -> void:
+	var player := area.get_parent() as Player
+	if player == null or _hit:
+		return
+	if player.hit_obstacle(self):
+		_hit = true  # una sola penalización por obstáculo
 
-func _part(mesh: Mesh, pos: Vector3, scale_value: Vector3, material: Material) -> MeshInstance3D:
+
+# Figuras del VBA (x, y desde arriba, ancho, alto, en pt) -> cajas.
+func _build_cactus(size: Vector3) -> void:
+	var color := _world_color
+	var parts := [
+		[7, 0, 6, 24], [0, 6, 5, 10], [0, 13, 10, 4], [15, 3, 5, 10], [11, 10, 9, 4],
+	]
+	var total_w := GameConfig.OBSTACLE_SIZE[1].x as float
+	var total_h := GameConfig.OBSTACLE_SIZE[1].y as float
+	for p in parts:
+		_add_part(BoxMesh.new(), p, total_w, total_h, color)
+
+
+func _build_nopal(size: Vector3) -> void:
+	var xs := [9, 0, 16, 8, 3, 18, 10, 4, 20]
+	var ys := [12, 9, 5, 0, 1, 0, 18, 16, 12]
+	var ws := [9, 11, 10, 11, 5, 5, 1, 1, 1]
+	var hs := [18, 14, 14, 15, 5, 5, 3, 3, 3]
+	var total_w := GameConfig.OBSTACLE_SIZE[2].x as float
+	var total_h := GameConfig.OBSTACLE_SIZE[2].y as float
+	for j in xs.size():
+		var color := _world_color
+		if j == 4 or j == 5:
+			color = Color8(207, 77, 112)
+		elif j >= 6:
+			color = Color8(225, 238, 163)
+		_add_part(SphereMesh.new(), [xs[j], ys[j], ws[j], hs[j]], total_w, total_h, color)
+
+
+func _add_part(mesh: Mesh, p: Array, total_w: float, total_h: float, color: Color) -> void:
+	var w := float(p[2]) * GameConfig.PT
+	var h := float(p[3]) * GameConfig.PT
+	var depth := minf(w, h) * 0.8 + 0.1
 	var instance := MeshInstance3D.new()
-	instance.mesh = mesh; instance.position = pos; instance.scale = scale_value; instance.material_override = material
-	instance.visibility_range_end = GameConfig.SCENERY_VISIBLE_RANGE
+	if mesh is BoxMesh:
+		(mesh as BoxMesh).size = Vector3(w, h, depth)
+	else:
+		var sphere := mesh as SphereMesh
+		sphere.radial_segments = 12
+		sphere.rings = 6
+		sphere.radius = 0.5
+		sphere.height = 1.0
+		instance.scale = Vector3(w, h, depth)
+	instance.mesh = mesh
+	instance.position = Vector3(
+		(float(p[0]) + float(p[2]) * 0.5 - total_w * 0.5) * GameConfig.PT,
+		(total_h - float(p[1]) - float(p[3]) * 0.5) * GameConfig.PT,
+		0.0)
+	instance.material_override = _material_for(color)
 	_visual.add_child(instance)
-	return instance
+	# Contorno: la misma malla un poco mayor, con las caras invertidas y color oscuro.
+	var hull := MeshInstance3D.new()
+	hull.mesh = mesh
+	hull.scale = Vector3.ONE * 1.16
+	hull.material_override = _outline_material()
+	instance.add_child(hull)
 
-# Mallas unitarias compartidas por todos los obstáculos; el tamaño va en la escala.
-static func _box_mesh() -> Mesh:
-	if not _meshes.has("box"): _meshes["box"] = BoxMesh.new()
-	return _meshes["box"]
-static func _cyl_mesh() -> Mesh:
-	if not _meshes.has("cyl"):
-		var m := CylinderMesh.new(); m.top_radius = 0.5; m.bottom_radius = 0.5; m.height = 1.0; m.radial_segments = 10; m.rings = 1
-		_meshes["cyl"] = m
-	return _meshes["cyl"]
-static func _cone_mesh() -> Mesh:
-	if not _meshes.has("cone"):
-		var m := CylinderMesh.new(); m.top_radius = 0.0; m.bottom_radius = 0.5; m.height = 1.0; m.radial_segments = 8; m.rings = 1
-		_meshes["cone"] = m
-	return _meshes["cone"]
-static func _prism_mesh() -> Mesh:
-	if not _meshes.has("prism"):
-		var m := CylinderMesh.new(); m.top_radius = 0.2; m.bottom_radius = 0.5; m.height = 1.0; m.radial_segments = 6; m.rings = 1
-		_meshes["prism"] = m
-	return _meshes["prism"]
-static func _sphere_mesh() -> Mesh:
-	if not _meshes.has("sphere"):
-		var m := SphereMesh.new(); m.radius = 0.5; m.height = 1.0; m.radial_segments = 12; m.rings = 6
-		_meshes["sphere"] = m
-	return _meshes["sphere"]
 
-static func _mat(key: String, color: Color, roughness: float, emission := 0.0) -> StandardMaterial3D:
+static func _material_for(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
 	if not _materials.has(key):
-		var material := StandardMaterial3D.new(); material.albedo_color = color; material.roughness = roughness
-		material.rim_enabled = true; material.rim = 0.25; material.rim_tint = 0.6
-		if emission > 0.0:
-			material.emission_enabled = true; material.emission = color; material.emission_energy_multiplier = emission
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.85
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = 0.0
 		_materials[key] = material
 	return _materials[key]
+
+
+static func _outline_material() -> StandardMaterial3D:
+	if _outline == null:
+		_outline = StandardMaterial3D.new()
+		_outline.albedo_color = Color8(18, 24, 30)
+		_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_outline.cull_mode = BaseMaterial3D.CULL_FRONT
+	return _outline
+
+
+static func _contrast_color(background: Color) -> Color:
+	# Color sólido y saturado; alterna entre verde lima y turquesa según luminancia del cielo.
+	var luminance := background.r * 0.2126 + background.g * 0.7152 + background.b * 0.0722
+	return Color8(15, 92, 48) if luminance > 0.62 else Color8(76, 255, 154)
+
+
+## De noche los obstáculos brillan un poco para distinguirse (0 = día, 1 = noche).
+static func apply_night(night: float) -> void:
+	for key in _materials:
+		(_materials[key] as StandardMaterial3D).emission_energy_multiplier = 0.45 * night
+func _physics_process(delta: float) -> void:
+	previous_position = global_position
+	if GameManager.state != GameManager.State.PLAYING or _hit:
+		return
+	_age += delta
+	if approach_speed > 0.0:
+		position.x -= approach_speed * delta
+		if kind == Kind.BIRD:
+			position.y = _base_y + sin(_age * 2.4) * 0.42
+		elif kind == Kind.MISSILE and _age < 1.0:
+			var player := get_tree().get_first_node_in_group("player") as Player
+			if player != null:
+				position.y = move_toward(position.y, player.position.y + 0.5, delta * 0.7)
+	for wing in _wing_meshes:
+		wing.rotation.z = sin(_age * 14.0) * 0.5
+
+
+func take_fire(damage: int) -> bool:
+	if _hit:
+		return false
+	health -= damage
+	if health <= 0:
+		smash()
+		GameManager.add_score(30 if kind == Kind.PLANE else 10)
+		return true
+	return false
+
+
+func _build_aircraft() -> void:
+	process_physics_priority = 20
+	var body := _material_for(Color8(96, 133, 158))
+	var light := _material_for(Color8(221, 230, 220))
+	var red := _material_for(Color8(235, 83, 48))
+	var cockpit := _material_for(Color8(41, 204, 221))
+	if kind == Kind.BIRD:
+		body = _material_for(Color8(97, 70, 136))
+		DinoDetail.ball(_visual, Vector3(1.0, 0.48, 0.45), Vector3(0, 0.4, 0), body)
+		DinoDetail.ball(_visual, Vector3(0.46, 0.42, 0.44), Vector3(-0.50, 0.56, 0), body)
+		_air_box(Vector3(0.30, 0.10, 0.25), Vector3(-0.77, 0.50, 0), red)
+		DinoDetail.ball(_visual, Vector3(0.10, 0.10, 0.07), Vector3(-0.6, 0.65, 0.22), light)
+		for side in [-1.0, 1.0]:
+			var wing := _air_box(Vector3(0.6, 0.10, 1.0), Vector3(0.03, 0.52, side * 0.5), body)
+			_wing_meshes.append(wing)
+	elif kind == Kind.PLANE:
+		add_to_group("enemy_planes")
+		DinoDetail.ball(_visual, Vector3(2.8, 0.60, 0.65), Vector3(0, 0.58, 0), body)
+		DinoDetail.ball(_visual, Vector3(0.88, 0.36, 0.55), Vector3(-0.50, 0.86, 0.10), cockpit)
+		var wing := _air_box(Vector3(1.0, 0.12, 2.7), Vector3(0.15, 0.52, 0), light)
+		wing.rotation.y = -0.14
+		_air_box(Vector3(0.75, 0.11, 1.3), Vector3(1.02, 0.70, 0), body)
+		_air_box(Vector3(0.6, 0.62, 0.10), Vector3(1.08, 0.90, 0), red)
+		_air_box(Vector3(0.15, 0.04, 0.30), Vector3(0.1, 0.62, 1.3), red)
+		DinoDetail.ball(_visual, Vector3(0.42, 0.30, 0.35), Vector3(1.44, 0.55, 0), red)
+		_air_box(Vector3(0.36, 0.16, 0.20), Vector3(-1.38, 0.58, 0.40), body)
+		muzzle_warning = MeshInstance3D.new()
+		var warning_mesh := SphereMesh.new()
+		warning_mesh.radius = 0.5
+		warning_mesh.height = 1.0
+		warning_mesh.radial_segments = 8
+		warning_mesh.rings = 4
+		muzzle_warning.mesh = warning_mesh
+		muzzle_warning.material_override = AirCombat._material(Color8(255, 216, 65))
+		muzzle_warning.position = Vector3(-1.60, 0.58, 0.44)
+		muzzle_warning.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		muzzle_warning.visible = false
+		_visual.add_child(muzzle_warning)
+	else:
+		DinoDetail.ball(_visual, Vector3(1.6, 0.36, 0.38), Vector3(0, 0.35, 0), light)
+		DinoDetail.ball(_visual, Vector3(0.40, 0.38, 0.39), Vector3(-0.61, 0.35, 0), red)
+		_air_box(Vector3(0.45, 0.60, 0.10), Vector3(0.48, 0.35, 0), body)
+		_air_box(Vector3(0.45, 0.10, 0.70), Vector3(0.48, 0.35, 0), body)
+		DinoDetail.ball(_visual, Vector3(0.6, 0.23, 0.23), Vector3(0.96, 0.35, 0), red)
+
+
+func _air_box(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mi.mesh = mesh
+	mi.position = at
+	mi.material_override = material
+	_visual.add_child(mi)
+	return mi
+
+
+func set_gun_warning(amount: float) -> void:
+	if muzzle_warning == null:
+		return
+	muzzle_warning.visible = amount > 0.0 and not _hit
+	muzzle_warning.scale = Vector3.ONE * lerpf(0.14, 0.42, clampf(amount, 0.0, 1.0))
+
+
+func gun_position() -> Vector3:
+	return _visual.to_global(Vector3(-1.60, 0.58, 0.44))

@@ -1,0 +1,50 @@
+DinoRunner3D V20.3.2 - Configuración FPS
+=========================================
+
+ESTADO ACTUAL:
+--------------
+El proyecto NO tiene configuración explícita de FPS.
+Godot 4.2 usa estos valores por defecto:
+- VSync: Activado (sincroniza con el monitor)
+- FPS: Depende de tu monitor (60Hz, 144Hz, etc.)
+- max_fps: 0 (sin límite teórico)
+
+PARA MEDIR FPS REALES:
+----------------------
+1. Ejecuta el juego (F5)
+2. Ve a: Depurador → Monitores → FPS
+   O presiona: Ctrl+Shift+F11 (overlay de rendimiento)
+
+OPCIONES DE CONFIGURACIÓN:
+--------------------------
+
+Opción A - Dejar como está (recomendado para empezar):
+  El juego corre a la frecuencia de tu monitor.
+  Ventaja: Máxima fluidez en monitores modernos.
+
+Opción B - Forzar 60 FPS (estándar arcade):
+  Añade a project.godot en la sección [display]:
+
+  [display]
+  window/vsync/vsync_mode=1
+  window/max_fps=60
+
+  Ventaja: Consumo consistente, comportamiento predecible.
+
+Opción C - Sin VSync, máximo rendimiento:
+  Añade a project.godot:
+
+  [display]
+  window/vsync/vsync_mode=0
+  window/max_fps=0
+
+  Ventaja: FPS ilimitados (puede causar tearing).
+
+RECOMENDACIÓN PARA ESTE JUEGO:
+------------------------------
+Usar Opción B (60 FPS) porque:
+- Es un runner arcade clásico
+- 60 FPS es suficientemente fluido
+- Evita inconsistencias entre diferentes PCs
+- Reduce consumo de batería en portátiles
+- Comportamiento de física más predecible

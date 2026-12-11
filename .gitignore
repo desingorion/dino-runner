@@ -1,10 +1,8 @@
-# Godot
 .godot/
 *.translation
 /android/
 
-# Exportaciones (el .exe supera el límite de 100 MB de GitHub)
+# Exportaciones y respaldos locales
 build/
-
-# Respaldo local; el estado original queda en el primer commit
 _respaldo/
+work/

@@ -1,26 +1,294 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/start_screen.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/logo_v20_6.png" id="2"]
+[ext_resource type="Shader" path="res://resources/shaders/logo_shine.gdshader" id="3"]
 
-[sub_resource type="Gradient" id="fade"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0.05, 0.08, 0.2, 0.85, 0.05, 0.08, 0.2, 0.4, 0.05, 0.08, 0.2, 0)
+[sub_resource type="SystemFont" id="menu_font"]
+font_names = PackedStringArray("Segoe UI", "Noto Sans", "DejaVu Sans")
+font_weight = 500
 
-[sub_resource type="GradientTexture2D" id="fade_tex"]
-gradient = SubResource("fade")
-fill_from = Vector2(0, 0)
-fill_to = Vector2(1, 0)
+[sub_resource type="Theme" id="menu_theme"]
+default_font = SubResource("menu_font")
+default_font_size = 14
+
+[sub_resource type="Gradient" id="background_gradient"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0.015, 0.035, 0.045, 0.98, 0.025, 0.065, 0.075, 0.78, 0.02, 0.04, 0.05, 0)
+
+[sub_resource type="GradientTexture2D" id="background_texture"]
+gradient = SubResource("background_gradient")
+fill_from = Vector2(0, 0.5)
+fill_to = Vector2(0.8, 0.5)
+
+[sub_resource type="ShaderMaterial" id="logo_material"]
+shader = ExtResource("3")
+shader_parameter/period = 5.0
+shader_parameter/width = 0.075
+shader_parameter/strength = 0.45
+
+[sub_resource type="StyleBoxFlat" id="hero_panel"]
+bg_color = Color(0.022, 0.055, 0.065, 0.98)
+border_color = Color(0.19, 0.40, 0.37, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+content_margin_top = 18.0
+content_margin_bottom = 16.0
+shadow_color = Color(0, 0, 0, 0.42)
+shadow_size = 18
+border_width_top = 3
+
+
+[sub_resource type="StyleBoxFlat" id="field"]
+bg_color = Color(0.045, 0.10, 0.115, 1)
+border_color = Color(0.18, 0.30, 0.31, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+bg_color = Color(0, 0, 0, 0)
+border_color = Color(1, 0.77, 0.28, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="field_hover"]
+bg_color = Color(0.075, 0.15, 0.16, 1)
+border_color = Color(0.34, 0.59, 0.50, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="avatar"]
+bg_color = Color(0.12, 0.25, 0.22, 1)
+border_color = Color(0.27, 0.47, 0.37, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+content_margin_left = 0.0
+content_margin_right = 0.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="version"]
+bg_color = Color(0.12, 0.24, 0.21, 1)
+border_color = Color(0.29, 0.48, 0.37, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 10.0
+content_margin_right = 10.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="play"]
+bg_color = Color(1, 0.75, 0.22, 1)
+border_color = Color(1, 0.86, 0.47, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+border_width_bottom = 3
+
+
+[sub_resource type="StyleBoxFlat" id="play_hover"]
+bg_color = Color(1, 0.85, 0.41, 1)
+border_color = Color(1, 0.94, 0.70, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+border_width_bottom = 3
+
+
+[sub_resource type="StyleBoxFlat" id="play_pressed"]
+bg_color = Color(0.9, 0.63, 0.13, 1)
+border_color = Color(1, 0.79, 0.32, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="compact"]
+bg_color = Color(0.035, 0.08, 0.09, 1)
+border_color = Color(0.18, 0.30, 0.29, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="compact_hover"]
+bg_color = Color(0.09, 0.18, 0.17, 1)
+border_color = Color(0.35, 0.57, 0.46, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+
+[sub_resource type="StyleBoxFlat" id="rank_row"]
+bg_color = Color(0.04, 0.085, 0.095, 1)
+border_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+content_margin_left = 9.0
+content_margin_right = 9.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxFlat" id="rank_first"]
+bg_color = Color(0.14, 0.155, 0.105, 1)
+border_color = Color(0.41, 0.34, 0.16, 0.7)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+content_margin_left = 9.0
+content_margin_right = 9.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxLine" id="separator"]
+color = Color(0.25, 0.40, 0.37, 0.65)
+thickness = 1
+
+[sub_resource type="StyleBoxFlat" id="popup"]
+bg_color = Color(0.025, 0.065, 0.075, 1)
+border_color = Color(0.28, 0.47, 0.39, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
 
 [node name="StartScreen" type="Control"]
-layout_mode = 3
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = SubResource("menu_theme")
 script = ExtResource("1")
 
-[node name="Fade" type="TextureRect" parent="."]
+[node name="Background" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,10 +296,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("fade_tex")
+texture = SubResource("background_texture")
 expand_mode = 1
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Sparkles" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -39,93 +308,403 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 72
-theme_override_constants/margin_top = 26
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 26
 
-[node name="Box" type="VBoxContainer" parent="Margin"]
+[node name="Logo" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 46.0
+offset_top = 7.0
+offset_right = 480.0
+offset_bottom = 157.0
+texture = ExtResource("2")
+material = SubResource("logo_material")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Hero" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 166.0
+offset_right = 500.0
+offset_bottom = -20.0
+custom_minimum_size = Vector2(460, 0)
+theme_override_styles/panel = SubResource("hero_panel")
+
+[node name="Box" type="VBoxContainer" parent="Hero"]
 layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 4
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Hero/Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleBox" type="VBoxContainer" parent="Hero/Box/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Hero/Box/Header/TitleBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.98, 0.96, 0.86, 1)
+text = "TU CORREDOR"
+
+
+[node name="Subtitle" type="Label" parent="Hero/Box/Header/TitleBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.55, 0.71, 0.68, 1)
+text = "Tu nombre, tu próxima aventura."
+
+
+[node name="Version" type="Label" parent="Hero/Box/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.78, 0.91, 0.73, 1)
+text = "V20.10"
+size_flags_vertical = 0
+theme_override_styles/normal = SubResource("version")
+
+[node name="Profile" type="HBoxContainer" parent="Hero/Box"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Margin/Box"]
+[node name="Avatar" type="PanelContainer" parent="Hero/Box/Profile"]
 layout_mode = 2
-theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 60
-text = "DINO RUNNER 3D"
+custom_minimum_size = Vector2(46, 46)
+theme_override_styles/panel = SubResource("avatar")
 
-[node name="Subtitle" type="Label" parent="Margin/Box"]
-custom_minimum_size = Vector2(560, 0)
-layout_mode = 2
-theme_type_variation = &"HintLabel"
-text = "LA RUTA ARCOÍRIS · V2.0 Preview
-¡Ayuda a Brin y Luma a reunir los 17 sellos de la fiesta!"
-autowrap_mode = 2
-
-[node name="Spacer" type="Control" parent="Margin/Box"]
-custom_minimum_size = Vector2(0, 4)
-layout_mode = 2
-
-[node name="PlayButton" type="Button" parent="Margin/Box"]
+[node name="ProfileInitial" type="Label" parent="Hero/Box/Profile/Avatar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 64)
 layout_mode = 2
-size_flags_horizontal = 0
-text = "JUGAR"
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(1, 0.79, 0.33, 1)
+text = "J"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="QuitButton" type="Button" parent="Margin/Box"]
+[node name="NicknameEdit" type="LineEdit" parent="Hero/Box/Profile"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 52)
 layout_mode = 2
-size_flags_horizontal = 0
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.98, 0.97, 0.88, 1)
+theme_override_colors/caret_color = Color(1, 0.79, 0.33, 1)
+theme_override_colors/selection_color = Color(0.17, 0.38, 0.32, 1)
+theme_override_styles/normal = SubResource("field")
+theme_override_styles/focus = SubResource("focus")
+placeholder_text = "TU NOMBRE"
+tooltip_text = "Nombre del corredor para guardar tus récords"
+max_length = 12
+
+[node name="Destination" type="VBoxContainer" parent="Hero/Box"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="WorldCaption" type="Label" parent="Hero/Box/Destination"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.55, 0.71, 0.68, 1)
+text = "MUNDO DE INICIO"
+
+
+[node name="WorldSelector" type="OptionButton" parent="Hero/Box/Destination"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("field")
+theme_override_styles/hover = SubResource("field_hover")
+theme_override_styles/pressed = SubResource("field_hover")
+theme_override_styles/focus = SubResource("focus")
+text = "01 · Pradera"
+tooltip_text = "Elige uno de los 20 mundos"
+
+[node name="PlayButton" type="Button" parent="Hero/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.12, 0.10, 0.035, 1)
+theme_override_colors/font_hover_color = Color(0.12, 0.10, 0.035, 1)
+theme_override_colors/font_focus_color = Color(0.12, 0.10, 0.035, 1)
+theme_override_colors/font_pressed_color = Color(0.12, 0.10, 0.035, 1)
+theme_override_styles/normal = SubResource("play")
+theme_override_styles/hover = SubResource("play_hover")
+theme_override_styles/pressed = SubResource("play_pressed")
+theme_override_styles/focus = SubResource("focus")
+text = "COMENZAR CARRERA   →"
+
+[node name="Actions" type="HBoxContainer" parent="Hero/Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SoundButton" type="Button" parent="Hero/Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.68, 0.80, 0.75, 1)
+theme_override_styles/normal = SubResource("compact")
+theme_override_styles/hover = SubResource("compact_hover")
+theme_override_styles/pressed = SubResource("compact_hover")
+theme_override_styles/focus = SubResource("focus")
+text = "SONIDO ACTIVADO"
+
+[node name="QuitButton" type="Button" parent="Hero/Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.68, 0.80, 0.75, 1)
+theme_override_styles/normal = SubResource("compact")
+theme_override_styles/hover = SubResource("compact_hover")
+theme_override_styles/pressed = SubResource("compact_hover")
+theme_override_styles/focus = SubResource("focus")
 text = "SALIR"
 
-[node name="RankPanel" type="PanelContainer" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -330.0
-offset_top = -250.0
-offset_right = -28.0
-offset_bottom = -26.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
-
-[node name="RankBox" type="VBoxContainer" parent="RankPanel"]
+[node name="Separator" type="HSeparator" parent="Hero/Box"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_styles/separator = SubResource("separator")
 
-[node name="BestLabel" type="Label" parent="RankPanel/RankBox"]
+[node name="RankHeader" type="HBoxContainer" parent="Hero/Box"]
+layout_mode = 2
+
+[node name="RankTitle" type="Label" parent="Hero/Box/RankHeader"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.91, 0.84, 0.57, 1)
+text = "MEJORES CORREDORES"
+size_flags_horizontal = 3
+
+[node name="RankPoints" type="Label" parent="Hero/Box/RankHeader"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.55, 0.71, 0.68, 1)
+text = "PUNTOS"
+
+
+[node name="RankingRows" type="VBoxContainer" parent="Hero/Box"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-theme_type_variation = &"HeadingLabel"
-theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
-theme_override_font_sizes/font_size = 28
-text = "RÉCORD: 0"
+size_flags_vertical = 3
+theme_override_constants/separation = 3
 
-[node name="RankCaption" type="Label" parent="RankPanel/RankBox"]
+[node name="Rank1" type="PanelContainer" parent="Hero/Box/RankingRows"]
 layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "RANKING LOCAL"
+custom_minimum_size = Vector2(0, 23)
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("rank_first")
 
-[node name="Controls" type="Label" parent="."]
+[node name="Columns" type="HBoxContainer" parent="Hero/Box/RankingRows/Rank1"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Position" type="Label" parent="Hero/Box/RankingRows/Rank1/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 0.79, 0.33, 1)
+text = "01"
+custom_minimum_size = Vector2(25, 0)
+
+[node name="Runner" type="Label" parent="Hero/Box/RankingRows/Rank1/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.61, 0.74, 0.69, 1)
+text = "TU PRIMER RÉCORD"
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="Score" type="Label" parent="Hero/Box/RankingRows/Rank1/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 0.79, 0.33, 1)
+text = "—"
+custom_minimum_size = Vector2(90, 0)
+horizontal_alignment = 2
+
+[node name="Rank2" type="PanelContainer" parent="Hero/Box/RankingRows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 23)
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("rank_row")
+
+[node name="Columns" type="HBoxContainer" parent="Hero/Box/RankingRows/Rank2"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Position" type="Label" parent="Hero/Box/RankingRows/Rank2/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.77, 0.86, 0.88, 1)
+text = "02"
+custom_minimum_size = Vector2(25, 0)
+
+[node name="Runner" type="Label" parent="Hero/Box/RankingRows/Rank2/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.61, 0.74, 0.69, 1)
+text = "—"
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="Score" type="Label" parent="Hero/Box/RankingRows/Rank2/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.77, 0.86, 0.88, 1)
+text = "—"
+custom_minimum_size = Vector2(90, 0)
+horizontal_alignment = 2
+
+[node name="Rank3" type="PanelContainer" parent="Hero/Box/RankingRows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 23)
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("rank_row")
+
+[node name="Columns" type="HBoxContainer" parent="Hero/Box/RankingRows/Rank3"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Position" type="Label" parent="Hero/Box/RankingRows/Rank3/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.85, 0.61, 0.41, 1)
+text = "03"
+custom_minimum_size = Vector2(25, 0)
+
+[node name="Runner" type="Label" parent="Hero/Box/RankingRows/Rank3/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.61, 0.74, 0.69, 1)
+text = "—"
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="Score" type="Label" parent="Hero/Box/RankingRows/Rank3/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.85, 0.61, 0.41, 1)
+text = "—"
+custom_minimum_size = Vector2(90, 0)
+horizontal_alignment = 2
+
+[node name="Rank4" type="PanelContainer" parent="Hero/Box/RankingRows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 23)
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("rank_row")
+
+[node name="Columns" type="HBoxContainer" parent="Hero/Box/RankingRows/Rank4"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Position" type="Label" parent="Hero/Box/RankingRows/Rank4/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.49, 0.64, 0.59, 1)
+text = "04"
+custom_minimum_size = Vector2(25, 0)
+
+[node name="Runner" type="Label" parent="Hero/Box/RankingRows/Rank4/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.61, 0.74, 0.69, 1)
+text = "—"
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="Score" type="Label" parent="Hero/Box/RankingRows/Rank4/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.49, 0.64, 0.59, 1)
+text = "—"
+custom_minimum_size = Vector2(90, 0)
+horizontal_alignment = 2
+
+[node name="Rank5" type="PanelContainer" parent="Hero/Box/RankingRows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 23)
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("rank_row")
+
+[node name="Columns" type="HBoxContainer" parent="Hero/Box/RankingRows/Rank5"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Position" type="Label" parent="Hero/Box/RankingRows/Rank5/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.49, 0.64, 0.59, 1)
+text = "05"
+custom_minimum_size = Vector2(25, 0)
+
+[node name="Runner" type="Label" parent="Hero/Box/RankingRows/Rank5/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.61, 0.74, 0.69, 1)
+text = "—"
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="Score" type="Label" parent="Hero/Box/RankingRows/Rank5/Columns"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.49, 0.64, 0.59, 1)
+text = "—"
+custom_minimum_size = Vector2(90, 0)
+horizontal_alignment = 2
+
+[node name="Controls" type="Label" parent="Hero/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.48, 0.64, 0.61, 1)
+text = "FLECHAS: MOVER   ·   ESPACIO: SALTAR / FUEGO"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="DanceTag" type="Label" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 2
+anchor_left = 1.0
+anchor_right = 1.0
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 72.0
-offset_top = -34.0
-offset_right = 900.0
-offset_bottom = -10.0
-grow_vertical = 0
-theme_type_variation = &"HintLabel"
-theme_override_font_sizes/font_size = 16
-text = "ESPACIO/↑/W saltar  ·  ←→/A D mover  ·  SHIFT turbo  ·  ENTER/ESC pausa"
+offset_left = -500.0
+offset_right = -32.0
+offset_top = -100.0
+offset_bottom = -56.0
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1, 0.89, 0.58, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.045, 0.9)
+theme_override_constants/outline_size = 5
+text = "¡HOLA, JUGADOR!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PressHint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -500.0
+offset_right = -32.0
+offset_top = -50.0
+offset_bottom = -26.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.9, 0.95, 0.89, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.045, 0.9)
+theme_override_constants/outline_size = 5
+text = "PRESIONA ENTER PARA CORRER"
+horizontal_alignment = 1
+vertical_alignment = 1

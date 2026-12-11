@@ -1,0 +1,19 @@
+DINO RUNNER 3D V20.10 - PROYECTO COMPLETO
+
+1. Extrae la carpeta completa del ZIP.
+2. Abre Godot 4.4 o posterior.
+3. Pulsa Importar y selecciona project.godot.
+4. Abre scenes/main.tscn y pulsa F6 para verla, o F5 para ejecutar todo el juego.
+
+Archivos principales:
+- project.godot: configuración del proyecto.
+- scenes/main.tscn: escena principal.
+- scenes/player/player.tscn: dino clásico editable.
+- scenes/ui/start_screen.tscn: nuevo registro inicial.
+- scripts/: lógica completa del juego.
+- assets/ y resources/: imágenes, tema y shaders.
+- tests/: verificaciones automáticas y escenas de revisión.
+
+La carpeta .godot no se incluye porque Godot la vuelve a crear al importar.
+La carpeta work tampoco se incluye porque solo contiene capturas y mediciones temporales.
+Esas carpetas no son necesarias para editar, ejecutar ni exportar el juego.

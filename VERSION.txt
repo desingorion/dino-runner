@@ -1,0 +1,3 @@
+Dino Runner 3D V20.10
+Dino clásico y registro inicial renovado
+Godot 4.4+; verificado con 4.7.2

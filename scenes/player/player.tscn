@@ -1,21 +1,306 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/models/dino_professional.glb" id="2"]
 
-[sub_resource type="CapsuleShape3D" id="shape"]
-radius = 0.38
-height = 1.55
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.1, 0.9, 0.5)
+
+[sub_resource type="BoxShape3D" id="hurt_shape"]
+size = Vector3(1, 1, 0.8)
+
+[sub_resource type="BoxMesh" id="m_body"]
+size = Vector3(0.76, 0.66, 1.24)
+
+[sub_resource type="BoxMesh" id="m_plate"]
+size = Vector3(0.12, 0.28, 0.28)
+
+[sub_resource type="BoxMesh" id="m_tail"]
+size = Vector3(0.4, 0.35, 1.0)
+
+[sub_resource type="BoxMesh" id="m_tip"]
+size = Vector3(0.25, 0.25, 0.6)
+
+[sub_resource type="BoxMesh" id="m_neck"]
+size = Vector3(0.45, 0.55, 0.5)
+
+[sub_resource type="BoxMesh" id="m_head"]
+size = Vector3(0.62, 0.46, 0.85)
+
+[sub_resource type="BoxMesh" id="m_eye"]
+size = Vector3(0.12, 0.12, 0.12)
+
+[sub_resource type="BoxMesh" id="m_pupil"]
+size = Vector3(0.07, 0.07, 0.07)
+
+[sub_resource type="BoxMesh" id="m_fang"]
+size = Vector3(0.07, 0.16, 0.07)
+
+[sub_resource type="BoxMesh" id="m_arm"]
+size = Vector3(0.11, 0.11, 0.18)
+
+[sub_resource type="BoxMesh" id="m_thigh"]
+size = Vector3(0.24, 0.26, 0.3)
+
+[sub_resource type="BoxMesh" id="m_shin"]
+size = Vector3(0.2, 0.22, 0.26)
+
+[sub_resource type="BoxMesh" id="m_foot"]
+size = Vector3(0.22, 0.07, 0.42)
+
+[sub_resource type="BoxMesh" id="m_wing"]
+size = Vector3(0.9, 0.05, 0.55)
+
+[sub_resource type="StandardMaterial3D" id="mat_body"]
+disable_receive_shadows = true
+albedo_color = Color(0.07, 0.55, 0.32, 1)
+roughness = 0.72
+metallic = 0.0
+emission = Color(1, 0.9, 0.3, 1)
+emission_energy_multiplier = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+disable_receive_shadows = true
+albedo_color = Color(0.04, 0.28, 0.16, 1)
+roughness = 0.78
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_white"]
+albedo_color = Color(1, 1, 1, 1)
+roughness = 0.3
+metallic = 0.1
+
+[sub_resource type="StandardMaterial3D" id="mat_black"]
+albedo_color = Color(0.03, 0.03, 0.05, 1)
+roughness = 0.2
+metallic = 0.15
+
+[sub_resource type="StandardMaterial3D" id="mat_wing"]
+albedo_color = Color(0.92, 0.95, 1, 1)
+roughness = 0.4
+emission_enabled = true
+emission = Color(0.8, 0.9, 1, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="BoxMesh" id="m_mouth_side"]
+size = Vector3(0.008, 0.014, 0.30)
+
+[sub_resource type="BoxMesh" id="m_mouth_front"]
+size = Vector3(0.58, 0.014, 0.008)
+
+[sub_resource type="BoxMesh" id="m_nostril"]
+size = Vector3(0.008, 0.028, 0.038)
+
+[sub_resource type="BoxMesh" id="m_eye_glint"]
+size = Vector3(0.009, 0.018, 0.018)
 
 [node name="Player" type="CharacterBody3D"]
+collision_layer = 0
 collision_mask = 8
 floor_snap_length = 0.3
 script = ExtResource("1")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.78, -0.1)
 shape = SubResource("shape")
 
-[node name="Visual" type="Node3D" parent="."]
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 1
+collision_mask = 0
 
-[node name="DinoProfessional" parent="Visual" instance=ExtResource("2")]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+shape = SubResource("hurt_shape")
+
+[node name="Anim" type="Node3D" parent="."]
+
+[node name="Visual" type="Node3D" parent="Anim"]
+
+[node name="Body" type="MeshInstance3D" parent="Anim/Visual"]
+position = Vector3(0, 0.85, 0.1)
+mesh = SubResource("m_body")
+material_override = SubResource("mat_body")
+
+[node name="Plate1" type="MeshInstance3D" parent="Anim/Visual"]
+position = Vector3(0, 1.3, 0.55)
+mesh = SubResource("m_plate")
+material_override = SubResource("mat_dark")
+
+[node name="Plate2" type="MeshInstance3D" parent="Anim/Visual"]
+position = Vector3(0, 1.3, 0.15)
+mesh = SubResource("m_plate")
+material_override = SubResource("mat_dark")
+
+[node name="Plate3" type="MeshInstance3D" parent="Anim/Visual"]
+position = Vector3(0, 1.3, -0.25)
+mesh = SubResource("m_plate")
+material_override = SubResource("mat_dark")
+
+[node name="TailPivot" type="Node3D" parent="Anim/Visual"]
+position = Vector3(0, 0.95, 0.6)
+
+[node name="Tail" type="MeshInstance3D" parent="Anim/Visual/TailPivot"]
+position = Vector3(0, 0, 0.45)
+mesh = SubResource("m_tail")
+material_override = SubResource("mat_body")
+
+[node name="TailTipPivot" type="Node3D" parent="Anim/Visual/TailPivot"]
+position = Vector3(0, 0, 0.95)
+
+[node name="TailTip" type="MeshInstance3D" parent="Anim/Visual/TailPivot/TailTipPivot"]
+position = Vector3(0, 0.02, 0.28)
+mesh = SubResource("m_tip")
+material_override = SubResource("mat_body")
+
+[node name="HeadPivot" type="Node3D" parent="Anim/Visual"]
+position = Vector3(0, 1.12, -0.45)
+
+[node name="Neck" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(0, 0.18, -0.05)
+mesh = SubResource("m_neck")
+material_override = SubResource("mat_body")
+
+[node name="Head" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(0, 0.5, -0.4)
+mesh = SubResource("m_head")
+material_override = SubResource("mat_body")
+
+[node name="EyeLeft" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(-0.29, 0.58, -0.6)
+mesh = SubResource("m_eye")
+material_override = SubResource("mat_white")
+
+[node name="EyeRight" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(0.29, 0.58, -0.6)
+mesh = SubResource("m_eye")
+material_override = SubResource("mat_white")
+
+[node name="PupilLeft" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(-0.345, 0.58, -0.63)
+mesh = SubResource("m_pupil")
+material_override = SubResource("mat_black")
+
+[node name="PupilRight" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(0.345, 0.58, -0.63)
+mesh = SubResource("m_pupil")
+material_override = SubResource("mat_black")
+
+[node name="FangLeft" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+visible = false
+position = Vector3(-0.17, 0.28, -0.77)
+mesh = SubResource("m_fang")
+material_override = SubResource("mat_white")
+
+[node name="FangRight" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+visible = false
+position = Vector3(0.17, 0.28, -0.77)
+mesh = SubResource("m_fang")
+material_override = SubResource("mat_white")
+
+[node name="ArmLeft" type="Node3D" parent="Anim/Visual"]
+position = Vector3(-0.32, 0.95, -0.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Anim/Visual/ArmLeft"]
+position = Vector3(0, -0.08, -0.08)
+mesh = SubResource("m_arm")
+material_override = SubResource("mat_body")
+
+[node name="ArmRight" type="Node3D" parent="Anim/Visual"]
+position = Vector3(0.32, 0.95, -0.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Anim/Visual/ArmRight"]
+position = Vector3(0, -0.08, -0.08)
+mesh = SubResource("m_arm")
+material_override = SubResource("mat_body")
+
+[node name="LegLeft" type="Node3D" parent="Anim/Visual"]
+position = Vector3(-0.22, 0.55, 0)
+
+[node name="Thigh" type="MeshInstance3D" parent="Anim/Visual/LegLeft"]
+position = Vector3(0, -0.13, 0)
+mesh = SubResource("m_thigh")
+material_override = SubResource("mat_dark")
+
+[node name="KneeLeft" type="Node3D" parent="Anim/Visual/LegLeft"]
+position = Vector3(0, -0.26, 0)
+
+[node name="Shin" type="MeshInstance3D" parent="Anim/Visual/LegLeft/KneeLeft"]
+position = Vector3(0, -0.11, 0)
+mesh = SubResource("m_shin")
+material_override = SubResource("mat_dark")
+
+[node name="Foot" type="MeshInstance3D" parent="Anim/Visual/LegLeft/KneeLeft"]
+position = Vector3(0, -0.255, -0.08)
+mesh = SubResource("m_foot")
+material_override = SubResource("mat_dark")
+
+[node name="LegRight" type="Node3D" parent="Anim/Visual"]
+position = Vector3(0.22, 0.55, 0)
+
+[node name="Thigh" type="MeshInstance3D" parent="Anim/Visual/LegRight"]
+position = Vector3(0, -0.13, 0)
+mesh = SubResource("m_thigh")
+material_override = SubResource("mat_dark")
+
+[node name="KneeRight" type="Node3D" parent="Anim/Visual/LegRight"]
+position = Vector3(0, -0.26, 0)
+
+[node name="Shin" type="MeshInstance3D" parent="Anim/Visual/LegRight/KneeRight"]
+position = Vector3(0, -0.11, 0)
+mesh = SubResource("m_shin")
+material_override = SubResource("mat_dark")
+
+[node name="Foot" type="MeshInstance3D" parent="Anim/Visual/LegRight/KneeRight"]
+position = Vector3(0, -0.255, -0.08)
+mesh = SubResource("m_foot")
+material_override = SubResource("mat_dark")
+
+[node name="WingLeft" type="Node3D" parent="Anim/Visual"]
+visible = false
+position = Vector3(-0.4, 1.15, 0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Anim/Visual/WingLeft"]
+position = Vector3(-0.45, 0, 0)
+mesh = SubResource("m_wing")
+material_override = SubResource("mat_wing")
+
+[node name="WingRight" type="Node3D" parent="Anim/Visual"]
+visible = false
+position = Vector3(0.4, 1.15, 0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Anim/Visual/WingRight"]
+position = Vector3(0.45, 0, 0)
+mesh = SubResource("m_wing")
+material_override = SubResource("mat_wing")
+
+[node name="MouthLeft" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(-0.313, 0.385, -0.66)
+mesh = SubResource("m_mouth_side")
+material_override = SubResource("mat_black")
+
+[node name="NostrilLeft" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(-0.313, 0.51, -0.745)
+mesh = SubResource("m_nostril")
+material_override = SubResource("mat_black")
+
+[node name="GlintLeft" type="MeshInstance3D" parent="Anim/Visual/HeadPivot/PupilLeft"]
+position = Vector3(-0.038, 0.022, -0.02)
+mesh = SubResource("m_eye_glint")
+material_override = SubResource("mat_white")
+
+[node name="MouthRight" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(0.313, 0.385, -0.66)
+mesh = SubResource("m_mouth_side")
+material_override = SubResource("mat_black")
+
+[node name="NostrilRight" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(0.313, 0.51, -0.745)
+mesh = SubResource("m_nostril")
+material_override = SubResource("mat_black")
+
+[node name="GlintRight" type="MeshInstance3D" parent="Anim/Visual/HeadPivot/PupilRight"]
+position = Vector3(0.038, 0.022, -0.02)
+mesh = SubResource("m_eye_glint")
+material_override = SubResource("mat_white")
+
+[node name="MouthFront" type="MeshInstance3D" parent="Anim/Visual/HeadPivot"]
+position = Vector3(0, 0.385, -0.829)
+mesh = SubResource("m_mouth_front")
+material_override = SubResource("mat_black")
