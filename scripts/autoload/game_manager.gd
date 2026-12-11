@@ -94,6 +94,10 @@ var menu_back_handler := Callable()
 var player: Player
 var world_generator: Node
 
+## Fracción inferior de la pantalla reservada a los controles táctiles (0 sin pantalla
+## táctil). La cámara coloca el suelo por encima de esta franja.
+var touch_band := 0.0
+
 ## Acciones de juego que se sueltan al pausar para que nada siga "pulsado" tras el panel.
 const GAMEPLAY_ACTIONS: Array[StringName] = [&"jump", &"move_left", &"move_right", &"move_up", &"move_down", &"fire"]
 

@@ -71,7 +71,7 @@ func _process(_delta: float) -> void:
 	if gm.is_flying:
 		_flight_bar.value = gm.flight_left / maxf(gm.flight_total, 0.001)
 		var fire_hint := "FUEGO" if _touch else "ESPACIO: FUEGO"
-		_flight_label.text = ("VUELO LIBRE · " if _touch else "FLECHAS · ") + fire_hint if GameConfig.is_flight_world(gm.world) else "%d s · %s" % [ceili(gm.flight_left), fire_hint]
+		_flight_label.text = ("JOYSTICK · " if _touch else "FLECHAS · ") + fire_hint if GameConfig.is_flight_world(gm.world) else "%d s · %s" % [ceili(gm.flight_left), fire_hint]
 		if GameConfig.is_flight_world(gm.world):
 			_flight_bar.value = 1.0
 	var growing := gm.size_target > _last_size + 0.001

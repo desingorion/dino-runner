@@ -49,7 +49,7 @@ func _ready() -> void:
 	_credits_button.pressed.connect(func() -> void: credits_requested.emit())
 	if DisplayServer.is_touchscreen_available():
 		_press_hint.text = "TOCA COMENZAR CARRERA"
-		_controls_hint.text = "BOTONES EN PANTALLA: MOVER  ·  SALTAR  ·  FUEGO  ·  PAUSA"
+		_controls_hint.text = "JOYSTICK: MOVER  ·  BOTÓN: SALTAR / FUEGO  ·  II: PAUSA"
 	get_viewport().size_changed.connect(_fit_safe_area)
 	_fit_safe_area()
 	GameManager.audio_changed.connect(_refresh_sound_button)

@@ -401,11 +401,11 @@ func _build_ground() -> void:
 	_mat_grass.disable_receive_shadows = true
 	_mat_mark.disable_receive_shadows = true
 	_build_ground_detail()
-	_ground_mesh = _make_box(Vector3(GROUND_WIDTH, 6.0, GROUND_DEPTH), _mat_ground)
+	_ground_mesh = _make_box(Vector3(GROUND_WIDTH, 12.0, GROUND_DEPTH), _mat_ground)  # alto: en móvil se ve más tierra bajo el suelo (franja de controles)
 	# FIX V20.4.1: la tapa de la tierra quedaba a 1 mm de la del césped (z-fighting): a 60 m de
 	# cámara se veían rayas horizontales en todos los mundos. Ahora queda 10 cm por debajo.
 	_ground_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ground_mesh.position = Vector3(GROUND_AHEAD, -3.1, GROUND_CENTER_Z)
+	_ground_mesh.position = Vector3(GROUND_AHEAD, -6.1, GROUND_CENTER_Z)
 	_grass_mesh = _make_box(Vector3(GROUND_WIDTH, 0.14, GROUND_DEPTH + 0.04), _mat_grass)
 	_grass_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grass_mesh.position = Vector3(GROUND_AHEAD, -0.07 + 0.001, GROUND_CENTER_Z)

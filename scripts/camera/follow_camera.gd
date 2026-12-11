@@ -5,6 +5,9 @@ extends Camera3D
 ## toma "héroe" del dino y pasa suavemente a la vista de juego.
 
 const TRANSITION_TIME := 0.9
+const TOUCH_PLAY_HEIGHT := 16.0   # alto (m) que debe verse sobre el suelo: techo de vuelo + margen
+const TOUCH_HUD_RATIO := 0.10     # franja superior del HUD
+const MAX_VIEW_COLUMNS := GameConfig.SPAWN_AHEAD + GameConfig.DINO_SCREEN_COLUMN - 0.5
 
 @export var target: Node3D
 @export var distance := 60.0
@@ -64,13 +67,24 @@ func _update(delta: float) -> void:
 	# Vista de juego: ancho fijo de VIEW_COLUMNS columnas a `distance`.
 	var target_boost := clampf(1.0 + 0.06 * (GameManager.size_multiplier - 1.0), 1.0, 1.36)
 	_boost = lerpf(_boost, target_boost, 1.0 - exp(-3.0 * delta)) if delta > 0.0 else target_boost
-	var view_columns := GameConfig.VIEW_COLUMNS * _boost
 	var aspect := maxf(get_viewport().get_visible_rect().size.aspect(), 0.1)
+	var view_columns := GameConfig.VIEW_COLUMNS
+	var ground_ratio := ground_screen_ratio
+	if GameManager.touch_band > 0.0:
+		# Móvil: el suelo sube por encima de la franja de los controles táctiles y la vista
+		# se abre lo justo para conservar el alto jugable (techo de vuelo bajo el HUD).
+		ground_ratio = maxf(ground_screen_ratio, GameManager.touch_band)
+		var min_height := TOUCH_PLAY_HEIGHT / maxf(1.0 - ground_ratio - TOUCH_HUD_RATIO, 0.3)
+		view_columns = maxf(view_columns, min_height * aspect)
+	# El dino conserva su sitio en pantalla (fracción del diseño) aunque la vista se abra.
+	var dino_column := GameConfig.DINO_SCREEN_COLUMN * view_columns / GameConfig.VIEW_COLUMNS
+	# Tope: lo que aparece por la derecha se genera fuera de cámara (SPAWN_AHEAD).
+	view_columns = minf(view_columns * _boost, MAX_VIEW_COLUMNS + dino_column - GameConfig.DINO_SCREEN_COLUMN)
 	var view_height := view_columns / aspect
 	var run_fov := rad_to_deg(2.0 * atan(view_columns / (2.0 * distance)))
 	var run_position := Vector3(
-		_smooth_x + view_columns * 0.5 - GameConfig.DINO_SCREEN_COLUMN,
-		view_height * (0.5 - ground_screen_ratio),
+		_smooth_x + view_columns * 0.5 - dino_column,
+		view_height * (0.5 - ground_ratio),
 		distance)
 	var menu_position := t + menu_offset + Vector3(sin(_menu_time * 0.4) * 0.3, 0.0, 0.0)
 	var menu_look := t + menu_look_offset
