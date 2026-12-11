@@ -82,6 +82,7 @@ func _run() -> void:
 	_check(GameManager.play_time > snap[2], "la carrera sigue tras continuar")
 
 	# --- Controles táctiles --------------------------------------------------------
+	GameManager.start_protection(60.0)   # que un cactus no acabe la carrera a mitad de la prueba
 	var jump := _touch_button(touch, &"jump")
 	_check(jump != null and jump.visible, "botón SALTAR en tierra")
 	if jump:
@@ -91,15 +92,54 @@ func _run() -> void:
 		_touch(jump.global_position, false)
 		await _frames(1)
 		_check(not Input.is_action_pressed(&"jump"), "soltar SALTAR la libera")
-	var right := _touch_button(touch, &"move_right")
-	if right and jump:
-		_touch(right.global_position, true, 0)
+	var stick := touch.joystick
+	_check(stick != null and stick.is_visible_in_tree(), "joystick visible en carrera")
+	var view := get_viewport().get_visible_rect().size
+	_check(stick.global_position.x < view.x * 0.25 and stick.global_position.y > view.y * 0.7, "joystick abajo a la izquierda")
+	_check(jump.global_position.x > view.x * 0.75 and jump.global_position.y > view.y * 0.7, "botón de acción abajo a la derecha")
+	if stick and jump:
+		var center := stick.global_position
+		_touch(center, true, 0)
+		_drag(center + Vector2(0.8, -0.8) * TouchControls.STICK_RADIUS, 0)
 		_touch(jump.global_position, true, 1)
 		await _frames(1)
-		_check(Input.is_action_pressed(&"move_right") and Input.is_action_pressed(&"jump"), "multitáctil: acelerar y saltar a la vez")
-		_touch(right.global_position, false, 0)
+		_check(Input.is_action_pressed(&"move_right") and Input.is_action_pressed(&"move_up") and not Input.is_action_pressed(&"move_left"),
+				"joystick en diagonal pulsa derecha + arriba")
+		_check(Input.is_action_pressed(&"jump"), "multitáctil: joystick y SALTAR a la vez")
+		_drag(center + Vector2(-1.0, 0.1) * TouchControls.STICK_RADIUS, 0)
+		await _frames(1)
+		_check(Input.is_action_pressed(&"move_left") and not Input.is_action_pressed(&"move_right") and not Input.is_action_pressed(&"move_up"),
+				"joystick a la izquierda frena y suelta lo demás")
+		_touch(center, false, 0)
 		_touch(jump.global_position, false, 1)
 		await _frames(1)
+		_check(not Input.is_action_pressed(&"move_left") and stick.finger == -1, "soltar el joystick suelta todas las direcciones")
+		_touch(Vector2(view.x * 0.5, view.y * 0.3), true, 0)
+		await _frames(1)
+		_check(stick.finger == -1, "tocar el centro de la pantalla no mueve el joystick")
+		_touch(Vector2(view.x * 0.5, view.y * 0.3), false, 0)
+
+	# --- Encuadre móvil: los controles nunca tapan al dino ------------------------
+	await _frames(30)
+	var camera := get_viewport().get_camera_3d()
+	var band_top := view.y * (1.0 - GameManager.touch_band)
+	var feet := camera.unproject_position(player.global_position)
+	var head := camera.unproject_position(player.global_position + Vector3.UP * GameConfig.DINO_HEIGHT)
+	_check(GameManager.touch_band > 0.15 and feet.y <= band_top + 2.0, "el suelo queda sobre la franja de controles (pies %.0f, franja %.0f)" % [feet.y, band_top])
+	_check(head.y > view.y * 0.1, "el dino se ve entero bajo el HUD")
+	var ceiling := camera.unproject_position(Vector3(player.global_position.x, GameConfig.CEILING_ROWS * GameConfig.ROW, 0))
+	_check(ceiling.y > 0.0, "el techo de vuelo cabe en pantalla (%.0f)" % ceiling.y)
+
+	# --- Proporciones constantes al saltar ------------------------------------------
+	var anim := player.get_node("Anim") as Node3D
+	var scales := {}
+	Input.action_press(&"jump")
+	for i in 50:
+		await _frames(1)
+		if i == 2:
+			Input.action_release(&"jump")
+		scales[anim.scale] = true
+	_check(scales.size() == 1 and scales.has(Vector3.ONE), "el dino no se estira ni se aplasta al saltar y aterrizar")
 
 	# --- Botón Atrás en carrera y reinicio sin duplicados -------------------------
 	GameManager.go_back()
@@ -131,6 +171,7 @@ func _run() -> void:
 	Fx.burst(main, Vector3.ZERO, Color.RED, 8)
 	await _frames(2)
 	_check(main.find_children("*", "CPUParticles3D", true, false).size() == during, "una ráfaga nueva reutiliza un emisor libre")
+	_check(main.get_node(Fx.BURST_POOL).get_child_count() <= Fx.MAX_BURSTS, "el pool de partículas vive en la escena nueva tras reiniciar")
 
 	# --- Game Over -------------------------------------------------------------------
 	GameManager.end_run()
@@ -162,6 +203,13 @@ func _touch_button(touch: Node, action: StringName) -> TouchScreenButton:
 		if (button as TouchScreenButton).action == action and button.visible:
 			return button
 	return null
+
+
+func _drag(at: Vector2, index := 0) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = get_viewport().get_screen_transform() * at
+	Input.parse_input_event(event)
 
 
 func _touch(at: Vector2, pressed: bool, index := 0) -> void:
